@@ -27,7 +27,11 @@ interface LoHan { id: string; code: string; facilityName: string; zoneCode: stri
 interface TongQuan { homNay: string; nguongC: number; soLanMoiNgay: number; ganHetNgay: number; khu: KhuLanh[]; loTon: LoHan[] }
 
 const doC = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C`);
-const gio = (s: string) => new Date(s).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+// Giờ Việt Nam dạng 16:30 28/11
+const gio = (s: string) => {
+  const t = new Date(Date.parse(s) + 7 * 3600000).toISOString();
+  return `${t.slice(11, 16)} ${t.slice(8, 10)}/${t.slice(5, 7)}`;
+};
 
 export default function KhoLanh() {
   const toi = useToi();
