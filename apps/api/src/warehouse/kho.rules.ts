@@ -242,3 +242,60 @@ export function transferRefusal(lot: { code: string; facilityId: string; status:
   if (quantityKg > lot.remainingKg + 0.005) return `${lot.code} chỉ còn ${fmtKg(lot.remainingKg)} kg`;
   return null;
 }
+
+// ---------- Kho lạnh và hạn dùng (KS-9) ----------
+
+/** Kho lạnh phải giữ từ −18 °C trở xuống. */
+export const COLD_MAX_C = -18;
+/** Thủ kho ghi nhiệt độ ít nhất bấy nhiêu lần mỗi ngày. */
+export const COLD_READINGS_PER_DAY = 2;
+/** Lô còn bấy nhiêu ngày trở xuống là gần hết hạn, gợi ý xuất trước. */
+export const NEAR_EXPIRY_DAYS = 30;
+
+/** Ghi nhiệt độ được không: chỉ khu kho lạnh; nóng hơn −18 °C thì phải ghi việc đã làm. */
+export function coldReadingRefusal(zone: { kind: string; name: string; active: boolean }, tempC: number, note: string | null): string | null {
+  if (zone.kind !== 'kho_lanh') return `${zone.name} không phải kho lạnh`;
+  if (!zone.active) return `${zone.name} đã ngừng dùng`;
+  if (tempC > COLD_MAX_C && !note) return `Nhiệt độ cao hơn ${COLD_MAX_C} °C: ghi việc đã làm (báo thợ, chuyển hàng sang khu khác...)`;
+  return null;
+}
+
+/** Số ngày từ hôm nay tới hạn dùng (âm là đã quá hạn) và mức cảnh báo. */
+export function expiryStatus(expiresOn: string | null, today: string): { daysLeft: number | null; level: 'het_han' | 'gan_het' | 'con' | null } {
+  if (!expiresOn) return { daysLeft: null, level: null };
+  const daysLeft = Math.round((Date.parse(expiresOn) - Date.parse(today)) / 86400000);
+  return { daysLeft, level: daysLeft < 0 ? 'het_han' : daysLeft <= NEAR_EXPIRY_DAYS ? 'gan_het' : 'con' };
+}
+
+/** Hạn dùng ghi khi nhận hàng: thủy sản bắt buộc; hạn phải sau ngày nhận. */
+export function expiryRefusal(sector: string, receivedOn: string, expiresOn: string | null): string | null {
+  if (!expiresOn) return sector === 'thuy_san' ? 'Thủy sản phải ghi hạn dùng' : null;
+  if (expiresOn <= receivedOn) return 'Hạn dùng phải sau ngày nhận';
+  return null;
+}
+
+/** Hạn của đầu ra sơ chế khi thủ kho không ghi: hạn sớm nhất trong các lô vào. */
+export function earliestExpiry(dates: (string | null)[]): string | null {
+  const ds = dates.filter((d): d is string => !!d).sort();
+  return ds[0] ?? null;
+}
+
+/** Gộp nhiệt độ theo ngày (giờ Việt Nam): số lần ghi, cao nhất, thấp nhất, thiếu lần ghi, có lần nóng. */
+export function dailyReadings(readings: { readAt: Date; tempC: number }[], days: string[]) {
+  const byDay = new Map<string, number[]>();
+  for (const r of readings) {
+    const d = new Date(r.readAt.getTime() + 7 * 3600000).toISOString().slice(0, 10);
+    byDay.set(d, [...(byDay.get(d) ?? []), r.tempC]);
+  }
+  return days.map((day) => {
+    const ts = byDay.get(day) ?? [];
+    return {
+      day,
+      count: ts.length,
+      maxC: ts.length ? Math.max(...ts) : null,
+      minC: ts.length ? Math.min(...ts) : null,
+      missing: ts.length < COLD_READINGS_PER_DAY,
+      warm: ts.some((t) => t > COLD_MAX_C),
+    };
+  });
+}

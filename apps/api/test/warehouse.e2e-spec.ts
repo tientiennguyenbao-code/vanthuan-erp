@@ -129,7 +129,7 @@ describe('Kho: khu, thủ kho, nhận hàng, tồn kho, chuyển khu', () => {
   it('thủy sản chỉ vào kho lạnh', async () => {
     const r = await tk1.post('/api/kho/nhan-hang').send(receipt({ loMuaId: ids.lmTom, khuId: ids.khuB, khoiLuongKg: 1990, soBao: null })).expect(400);
     expect(r.body.message).toMatch(/kho lạnh/);
-    await tk1.post('/api/kho/nhan-hang').send(receipt({ loMuaId: ids.lmTom, khuId: ids.khuL, khoiLuongKg: 1990, soBao: null })).expect(201);
+    await tk1.post('/api/kho/nhan-hang').send(receipt({ loMuaId: ids.lmTom, khuId: ids.khuL, khoiLuongKg: 1990, soBao: null, hanDung: '2027-05-20' })).expect(201);
   });
 
   it('bảng tồn cộng theo khu, mặt hàng, nhãn EUDR; mọi phòng liên quan xem được', async () => {

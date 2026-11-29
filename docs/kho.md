@@ -46,7 +46,12 @@ Theo "Thiết kế phân hệ Kho và Sơ chế" (KS-1..9). Bước K1: kho, khu
 - Không lô nào lệch quá 0,5%: sổ điều chỉnh ngay. Có lô lệch hơn: chờ Kế toán trưởng (KIEM_KE_DUYET) duyệt thì điều chỉnh, trả lại (ghi lý do) thì sổ giữ nguyên và thủ kho mở đợt mới để đếm lại.
 - Điều chỉnh theo phần chênh (đếm trừ sổ lúc mở), nên hàng ra vào trong lúc đếm vẫn giữ đúng. Mỗi điều chỉnh là một dòng "kiểm kê" trong sổ kho của lô.
 
-## Chưa làm (K3c..K4)
-- Nhiệt độ kho lạnh và hạn dùng (KS-9).
+## Kho lạnh và hạn dùng (K3c, KS-9)
+- Thủ kho ghi nhiệt độ từng khu kho lạnh ít nhất 2 lần mỗi ngày (ghi bù được trong 48 giờ). Nóng hơn −18 °C thì phải ghi việc đã làm; lần nóng được lưu vào nhật ký.
+- Trang /kho/kho-lanh: lần đo mới nhất, bảng 14 ngày (số lần ghi, nhiệt độ cao nhất), số ngày ghi thiếu và ngày có lần nóng.
+- Hạn dùng: thủy sản bắt buộc ghi khi nhận hàng, mặt hàng khác tuỳ chọn; hạn phải sau ngày nhận. Lô tách và lô chuyển kho mang theo hạn; đầu ra sơ chế lấy hạn sớm nhất của các lô vào, hoặc hạn thủ kho ghi (ví dụ sau cấp đông).
+- Lô có hạn xếp hạn sớm trước; còn 30 ngày trở xuống là gần hết hạn. Phiếu xuất kho gợi ý lô hạn sớm trước và không cho xuất lô đã quá hạn.
+
+## Chưa làm (K4)
 - Chi phí kho, sơ chế vào quyết toán; kho thuê và kho nhà cung cấp ghi qua cổng đối tác.
 - Bước "sơ chế" và "nhập kho" cũ trên lô mua chỉ còn dùng cho hàng không qua kho có thủ kho (kho thuê, kho nhà cung cấp) cho tới khi có cổng kho đối tác (K4, KS-4).

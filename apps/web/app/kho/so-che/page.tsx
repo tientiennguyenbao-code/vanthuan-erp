@@ -47,11 +47,11 @@ interface Lenh {
   dauRa: { id: string; code: string; kind: string; grade: string | null; initialKg: number; zoneCode: string; status: string }[];
   quyen: { duyet: boolean };
 }
-interface DongRa { loai: 'thanh_pham' | 'phu_pham'; hang: string; khoiLuongKg: string; soBao: string; khuId: string }
+interface DongRa { loai: 'thanh_pham' | 'phu_pham'; hang: string; khoiLuongKg: string; soBao: string; khuId: string; hanDung: string }
 
 const homNay = () => new Date().toISOString().slice(0, 10);
 const pct = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`);
-const dongMoi = (loai: DongRa['loai'] = 'thanh_pham'): DongRa => ({ loai, hang: '', khoiLuongKg: '', soBao: '', khuId: '' });
+const dongMoi = (loai: DongRa['loai'] = 'thanh_pham'): DongRa => ({ loai, hang: '', khoiLuongKg: '', soBao: '', khuId: '', hanDung: '' });
 
 export default function SoChe() {
   const toi = useToi();
@@ -137,7 +137,7 @@ export default function SoChe() {
           congDoan: f.congDoan,
           ngay: f.ngay,
           dauVao: daChon.map((x) => ({ loTonId: x.id, khoiLuongKg: Number(vao[x.id]) })),
-          dauRa: ra.map((d) => ({ loai: d.loai, hang: d.hang || null, khoiLuongKg: Number(d.khoiLuongKg), soBao: d.soBao ? Number(d.soBao) : null, khuId: d.khuId })),
+          dauRa: ra.map((d) => ({ loai: d.loai, hang: d.hang || null, khoiLuongKg: Number(d.khoiLuongKg), soBao: d.soBao ? Number(d.soBao) : null, khuId: d.khuId, hanDung: d.hanDung || null })),
           lyDoVuot: f.lyDoVuot || null,
           ghiChu: f.ghiChu || null,
         },
@@ -271,6 +271,7 @@ export default function SoChe() {
                       {khuDung.map((z) => <option key={z.id} value={z.id}>{z.code} · {LOAI_KHU[z.kind]}</option>)}
                     </select>
                   </div>
+                  <div><label htmlFor={`rd-${i}`}>Hạn dùng</label><input id={`rd-${i}`} type="date" title="Để trống thì lấy hạn sớm nhất của các lô vào" value={d.hanDung} onChange={(e) => setRa(ra.map((x, j) => (j === i ? { ...x, hanDung: e.target.value } : x)))} /></div>
                   {ra.length > 1 && <button type="button" className="phu-btn nho" onClick={() => setRa(ra.filter((_, j) => j !== i))}>Bỏ dòng</button>}
                 </div>
               ))}

@@ -24,6 +24,17 @@ export const TRANG_THAI_CHUYEN: Record<string, string> = { dang_di: 'Đang đi �
 export const TRANG_THAI_KIEM_KE: Record<string, string> = { dang_dem: 'Đang đếm', cho_duyet: 'Chờ Kế toán trưởng duyệt', da_dieu_chinh: 'Đã điều chỉnh sổ', tu_choi: 'Trả lại, đếm lại' };
 export const TRANG_THAI_LENH: Record<string, string> = { xong: 'Xong', cho_duyet: 'Chờ duyệt hao hụt', tu_choi: 'Bị từ chối' };
 
+/** Số ngày còn tới hạn dùng theo ngày Việt Nam (âm là đã quá hạn). */
+export const conNgay = (expiresOn: string) => Math.round((Date.parse(expiresOn) - Date.parse(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10))) / 86400000);
+/** Nhãn hạn dùng: quá hạn, gần hết hạn (≤ 30 ngày), còn hạn. */
+export function nhanHan(expiresOn: string | null | undefined): { chu: string; lop: string } | null {
+  if (!expiresOn) return null;
+  const d = conNgay(expiresOn);
+  if (d < 0) return { chu: `quá hạn ${-d} ngày`, lop: 'nhan nhan-het-han' };
+  if (d <= 30) return { chu: d === 0 ? 'hết hạn hôm nay' : `còn ${d} ngày`, lop: 'nhan nhan-canh-bao' };
+  return { chu: `còn ${d} ngày`, lop: 'phu' };
+}
+
 export const kg = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${v.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} kg`);
 export const phanTram = (v: number) => `${(v * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`;
 

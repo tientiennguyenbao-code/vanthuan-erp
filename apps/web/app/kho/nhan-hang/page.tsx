@@ -65,7 +65,7 @@ export default function NhanHang() {
   const [phieu, setPhieu] = useState<Phieu[]>([]);
   const [loi, setLoi] = useState('');
   const [bao, setBao] = useState('');
-  const [f, setF] = useState({ loMuaId: '', khuId: '', ngayNhan: homNay(), bienSoXe: '', soPhieuCan: '', khoiLuongKg: '', soBao: '', doAmPhanTram: '', ghiChu: '' });
+  const [f, setF] = useState({ loMuaId: '', khuId: '', ngayNhan: homNay(), bienSoXe: '', soPhieuCan: '', khoiLuongKg: '', soBao: '', doAmPhanTram: '', hanDung: '', ghiChu: '' });
   const [huy, setHuy] = useState<{ id: string; lyDo: string } | null>(null);
 
   const tai = useCallback(async (id: string) => {
@@ -110,9 +110,9 @@ export default function NhanHang() {
     e.preventDefault();
     await lam(async () => {
       const r = await api<{ code: string; stockLotCode: string; chenhLech: ChenhLech }>('/kho/nhan-hang', {
-        body: { loMuaId: f.loMuaId, khoId, khuId: f.khuId, ngayNhan: f.ngayNhan, bienSoXe: f.bienSoXe, soPhieuCan: f.soPhieuCan, khoiLuongKg: Number(f.khoiLuongKg), soBao: so(f.soBao), doAmPhanTram: so(f.doAmPhanTram), ghiChu: f.ghiChu },
+        body: { loMuaId: f.loMuaId, khoId, khuId: f.khuId, ngayNhan: f.ngayNhan, bienSoXe: f.bienSoXe, soPhieuCan: f.soPhieuCan, khoiLuongKg: Number(f.khoiLuongKg), soBao: so(f.soBao), doAmPhanTram: so(f.doAmPhanTram), hanDung: f.hanDung || null, ghiChu: f.ghiChu },
       });
-      setF({ ...f, bienSoXe: '', soPhieuCan: '', khoiLuongKg: '', soBao: '', doAmPhanTram: '', ghiChu: '' });
+      setF({ ...f, bienSoXe: '', soPhieuCan: '', khoiLuongKg: '', soBao: '', doAmPhanTram: '', hanDung: '', ghiChu: '' });
       setBao(`Đã ghi ${r.code}, hàng vào lô tồn ${r.stockLotCode}.${r.chenhLech.warning ? ` Lưu ý: ${r.chenhLech.warning}.` : ''}`);
     });
   }
@@ -165,6 +165,7 @@ export default function NhanHang() {
             <div><label htmlFor="kl">Khối lượng (kg)</label><input id="kl" type="number" min="0" step="any" required value={f.khoiLuongKg} onChange={(e) => setF({ ...f, khoiLuongKg: e.target.value })} /></div>
             <div><label htmlFor="sb">Số bao</label><input id="sb" type="number" min="0" step="1" value={f.soBao} onChange={(e) => setF({ ...f, soBao: e.target.value })} /></div>
             <div><label htmlFor="da">Độ ẩm (%)</label><input id="da" type="number" min="0" max="100" step="any" value={f.doAmPhanTram} onChange={(e) => setF({ ...f, doAmPhanTram: e.target.value })} /></div>
+            <div><label htmlFor="hd">Hạn dùng{lm?.sector === 'thuy_san' ? ' (bắt buộc)' : ''}</label><input id="hd" type="date" required={lm?.sector === 'thuy_san'} min={f.ngayNhan} value={f.hanDung} onChange={(e) => setF({ ...f, hanDung: e.target.value })} /></div>
           </div>
           <div className="hang">
             <div style={{ flexBasis: 400 }}><label htmlFor="gc">Ghi chú</label><input id="gc" value={f.ghiChu} onChange={(e) => setF({ ...f, ghiChu: e.target.value })} /></div>

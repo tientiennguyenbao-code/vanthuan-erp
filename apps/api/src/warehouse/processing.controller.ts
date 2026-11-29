@@ -31,6 +31,7 @@ const orderSchema = z.object({
         khoiLuongKg: z.number().positive('Khối lượng đầu ra phải lớn hơn 0').max(1e8),
         soBao: z.number().int().positive().max(1e6).nullish(),
         khuId: z.uuid(),
+        hanDung: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD').nullish(),
       }),
     )
     .min(1, 'Ghi ít nhất một dòng đầu ra')
@@ -73,7 +74,7 @@ export class ProcessingController {
         step: b.congDoan,
         processedOn: b.ngay,
         inputs: b.dauVao.map((i) => ({ stockLotId: i.loTonId, quantityKg: i.khoiLuongKg })),
-        outputs: b.dauRa.map((o) => ({ kind: o.loai, grade: o.hang, quantityKg: o.khoiLuongKg, bags: o.soBao ?? null, zoneId: o.khuId })),
+        outputs: b.dauRa.map((o) => ({ kind: o.loai, grade: o.hang, quantityKg: o.khoiLuongKg, bags: o.soBao ?? null, zoneId: o.khuId, expiresOn: o.hanDung ?? null })),
         overReason: b.lyDoVuot,
         note: b.ghiChu,
       },

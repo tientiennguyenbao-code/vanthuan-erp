@@ -1753,6 +1753,8 @@ export const stockLots = pgTable(
     /** san_sang | cho_duyet (đầu ra của lệnh vượt định mức, chưa dùng được) | huy */
     status: text('status').notNull().default('san_sang'),
     receivedOn: text('received_on').notNull(),
+    /** Hạn dùng YYYY-MM-DD (bắt buộc với thủy sản, KS-9); lô tách, chuyển kho mang theo, đầu ra sơ chế lấy hạn sớm nhất của đầu vào */
+    expiresOn: text('expires_on'),
     createdBy: uuid('created_by')
       .notNull()
       .references(() => users.id),
@@ -2046,3 +2048,23 @@ export type ProcessingOrder = typeof processingOrders.$inferSelect;
 export type FacilityZone = typeof facilityZones.$inferSelect;
 export type StockLot = typeof stockLots.$inferSelect;
 export type GoodsReceipt = typeof goodsReceipts.$inferSelect;
+
+/** Nhiệt độ khu kho lạnh (KS-9): thủ kho ghi ít nhất 2 lần mỗi ngày; cao hơn −18 °C phải ghi việc đã làm. Chỉ ghi thêm. */
+export const coldReadings = pgTable(
+  'cold_readings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    zoneId: uuid('zone_id')
+      .notNull()
+      .references(() => facilityZones.id),
+    readAt: timestamp('read_at', { withTimezone: true }).notNull(),
+    tempC: numeric('temp_c', { precision: 5, scale: 1, mode: 'number' }).notNull(),
+    note: text('note'),
+    recordedBy: uuid('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('cold_readings_zone_idx').on(t.zoneId, t.readAt)],
+);
+export type ColdReading = typeof coldReadings.$inferSelect;

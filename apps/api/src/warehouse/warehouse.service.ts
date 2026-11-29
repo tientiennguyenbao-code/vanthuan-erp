@@ -20,7 +20,7 @@ import {
   userRoles,
   users,
 } from '../db/schema';
-import { capacityRefusal, moveRefusal, receiptVariance, ZONE_LABELS, ZoneKind, zoneRefusal } from './kho.rules';
+import { capacityRefusal, expiryRefusal, moveRefusal, receiptVariance, ZONE_LABELS, ZoneKind, zoneRefusal } from './kho.rules';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -41,6 +41,7 @@ export interface ReceiptInput {
   quantityKg: number;
   bags: number | null;
   moisturePct: number | null;
+  expiresOn: string | null;
   note: string | null;
 }
 
@@ -398,7 +399,7 @@ export class WarehouseService {
       const [{ sector }] = await tx.select({ sector: commodities.sector }).from(commodities).where(eq(commodities.id, lot.commodityId));
       const zone = await this.lockZone(input.zoneId, tx);
       if (zone.facilityId !== input.facilityId) throw new BadRequestException('Khu không thuộc kho này');
-      const refusal = zoneRefusal({ sector, eudrClass: lot.eudrClass }, zone) ?? capacityRefusal(zone, await this.zoneStock(zone.id, tx), input.quantityKg);
+      const refusal = zoneRefusal({ sector, eudrClass: lot.eudrClass }, zone) ?? expiryRefusal(sector, input.receivedOn, input.expiresOn) ?? capacityRefusal(zone, await this.zoneStock(zone.id, tx), input.quantityKg);
       if (refusal) throw new BadRequestException(refusal);
       const year = input.receivedOn.slice(0, 4);
       const stockCode = await this.nextCode(tx, stockLots, stockLots.code, `LT-${year}-`, 5);
@@ -418,6 +419,7 @@ export class WarehouseService {
           bags: input.bags,
           source: 'nhan_hang',
           receivedOn: input.receivedOn,
+          expiresOn: input.expiresOn,
           createdBy: ctx.user.id,
         })
         .returning({ id: stockLots.id });
@@ -545,6 +547,7 @@ export class WarehouseService {
           source: 'tach_lo',
           parentId: s.id,
           receivedOn: s.receivedOn,
+          expiresOn: s.expiresOn,
           createdBy: ctx.user.id,
         })
         .returning({ id: stockLots.id });
