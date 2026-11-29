@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { AuthContext } from '../auth/auth.types';
 import { CurrentAuth } from '../auth/decorators';
 import { parseBody } from '../common/validation';
+import { ColdService } from './cold.service';
 import { CountService } from './count.service';
 import { TransferService } from './transfer.service';
 
@@ -22,13 +23,27 @@ const facilityQuery = z.object({ khoId: z.uuid().optional(), trangThai: z.enum([
 const openSchema = z.object({ khoId: z.uuid(), ngayDem: date, ghiChu: optText(1000) });
 const recordSchema = z.object({ dong: z.array(z.object({ loTonId: z.uuid(), soDemKg: z.number().min(0, 'Số đếm không âm').max(1e8), ghiChu: optText(300) })).min(1).max(1000) });
 const decideSchema = z.object({ dongY: z.boolean(), ghiChu: optText(500) });
+const coldSchema = z.object({ khuId: z.uuid(), nhietDo: z.number().min(-60, 'Nhiệt độ không hợp lý').max(40, 'Nhiệt độ không hợp lý'), luc: z.iso.datetime({ offset: true }).nullish(), ghiChu: optText(500) });
+const coldQuery = z.object({ khoId: z.uuid().optional() });
 
 @Controller('kho')
 export class StockControlController {
   constructor(
     private readonly transfers: TransferService,
     private readonly counts: CountService,
+    private readonly cold: ColdService,
   ) {}
+
+  @Get('kho-lanh')
+  coldOverview(@Query() query: unknown, @CurrentAuth() ctx: AuthContext) {
+    return this.cold.overview(ctx, { facilityId: parseBody(coldQuery, query).khoId });
+  }
+
+  @Post('kho-lanh/nhiet-do')
+  recordTemp(@Body() body: unknown, @CurrentAuth() ctx: AuthContext) {
+    const b = parseBody(coldSchema, body);
+    return this.cold.record({ zoneId: b.khuId, tempC: Math.round(b.nhietDo * 10) / 10, readAt: b.luc ? new Date(b.luc) : null, note: b.ghiChu }, ctx);
+  }
 
   @Get('chuyen-kho')
   async listTransfers(@Query() query: unknown, @CurrentAuth() ctx: AuthContext) {

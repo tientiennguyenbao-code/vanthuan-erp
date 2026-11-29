@@ -73,6 +73,7 @@ export class TransferService {
           source: 'chuyen_kho',
           parentId: s.id,
           receivedOn: input.receivedOn,
+          expiresOn: s.expiresOn,
           createdBy: ctx.user.id,
         })
         .returning({ id: stockLots.id });

@@ -32,6 +32,7 @@ const receiptSchema = z.object({
   khoiLuongKg: z.number().positive('Khối lượng phải lớn hơn 0').max(1e8),
   soBao: z.number().int().positive().max(1e6).nullish(),
   doAmPhanTram: z.number().min(0).max(100).nullish(),
+  hanDung: date.nullish(),
   ghiChu: optText(1000),
 });
 const reasonSchema = z.object({ lyDo: z.string().trim().min(3, 'Ghi lý do').max(500) });
@@ -100,6 +101,7 @@ export class WarehouseController {
         quantityKg: b.khoiLuongKg,
         bags: b.soBao ?? null,
         moisturePct: b.doAmPhanTram ?? null,
+        expiresOn: b.hanDung ?? null,
         note: b.ghiChu,
       },
       ctx,

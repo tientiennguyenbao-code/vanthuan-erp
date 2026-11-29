@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import { Kho, kg, LOAI_LO_TON, NHAN_EUDR, phanTram } from '@/lib/kho';
+import { Kho, kg, nhanHan, LOAI_LO_TON, NHAN_EUDR, phanTram } from '@/lib/kho';
 import { LOAI_GIAO_DICH, THI_TRUONG } from '@/lib/lo-hang';
 import { ngay } from '@/lib/nhan';
 import { useToi } from '@/lib/use-toi';
@@ -35,6 +35,7 @@ interface LoTon {
   remainingKg: number;
   status: string;
   receivedOn: string;
+  expiresOn: string | null;
   nguonGoc: { purchaseLotId: string; code: string; supplierName: string; share: number }[];
 }
 interface Phieu {
@@ -109,7 +110,8 @@ export default function XuatKho() {
   // Chỉ gợi ý lô tồn hợp với lô xuất: cùng mặt hàng, cùng loại giao dịch, không phải phụ phẩm, sẵn sàng; cà phê đi EU phải đủ EUDR
   const hop = (x: LoTon) =>
     !!lx && x.status === 'san_sang' && x.kind !== 'phu_pham' && x.commodityId === lx.commodityId && x.dealType === lx.dealType && !(lx.market === 'EU' && lx.sector === 'ca_phe' && x.eudrClass !== 'du');
-  const ungVien = loTon.filter(hop).sort((a, b) => a.receivedOn.localeCompare(b.receivedOn));
+  // Hạn sớm xuất trước (KS-9), rồi nhập trước xuất trước
+  const ungVien = loTon.filter(hop).sort((a, b) => (a.expiresOn ?? '9999').localeCompare(b.expiresOn ?? '9999') || a.receivedOn.localeCompare(b.receivedOn));
   const chon = ungVien.filter((x) => lay[x.id] !== undefined);
   const tong = chon.reduce((s, x) => s + (Number(lay[x.id]) || 0), 0);
   const toiDa = lx?.contractKg ? lx.contractKg * (1 + (lx.tolerancePct ?? 0) / 100) : null;
@@ -176,7 +178,7 @@ export default function XuatKho() {
           {lx && (
             <div className="bang-cuon">
               <table>
-                <thead><tr><th></th><th>Lô tồn</th><th>Khu</th><th>Loại, hạng</th><th>EUDR</th><th>Nguồn gốc</th><th>Nhận</th><th className="so">Còn lại</th><th className="so">Xuất (kg)</th></tr></thead>
+                <thead><tr><th></th><th>Lô tồn</th><th>Khu</th><th>Loại, hạng</th><th>EUDR</th><th>Nguồn gốc</th><th>Nhận, hạn dùng</th><th className="so">Còn lại</th><th className="so">Xuất (kg)</th></tr></thead>
                 <tbody>
                   {ungVien.length === 0 && <tr><td colSpan={9} className="phu">Kho này không có lô tồn hợp với lô xuất này.</td></tr>}
                   {ungVien.map((x) => (
@@ -199,7 +201,7 @@ export default function XuatKho() {
                       <td>{LOAI_LO_TON[x.kind]}{x.grade ? ` · ${x.grade}` : ''}</td>
                       <td>{x.eudrClass ? <span className={`nhan ${x.eudrClass === 'du' ? 'nhan-eudr' : 'nhan-khong-eudr'}`}>{NHAN_EUDR[x.eudrClass]}</span> : '—'}</td>
                       <td>{x.nguonGoc.map((o) => <div key={o.purchaseLotId}>{o.code} <span className="phu">{phanTram(o.share)}</span></div>)}</td>
-                      <td>{ngay(x.receivedOn)}</td>
+                      <td>{ngay(x.receivedOn)}{x.expiresOn && <div><span className={nhanHan(x.expiresOn)!.lop}>hạn {ngay(x.expiresOn)}, {nhanHan(x.expiresOn)!.chu}</span></div>}</td>
                       <td className="so">{kg(x.remainingKg)}</td>
                       <td className="so">{lay[x.id] !== undefined && <input aria-label={`Xuất từ ${x.code}`} type="number" min="0" step="any" max={x.remainingKg} style={{ width: 110 }} value={lay[x.id]} onChange={(e) => setLay({ ...lay, [x.id]: e.target.value })} />}</td>
                     </tr>

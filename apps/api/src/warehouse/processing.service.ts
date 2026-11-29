@@ -21,7 +21,7 @@ import {
   stockTransfers,
   users,
 } from '../db/schema';
-import { blendShares, capacityRefusal, inputsRefusal, massBalance, needsApproval, PROCESSING_STEPS, stepLabel, zoneRefusal } from './kho.rules';
+import { blendShares, capacityRefusal, earliestExpiry, inputsRefusal, massBalance, needsApproval, PROCESSING_STEPS, stepLabel, zoneRefusal } from './kho.rules';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -30,7 +30,7 @@ export interface OrderInput {
   step: string;
   processedOn: string;
   inputs: { stockLotId: string; quantityKg: number }[];
-  outputs: { kind: 'thanh_pham' | 'phu_pham'; grade: string | null; quantityKg: number; bags: number | null; zoneId: string }[];
+  outputs: { kind: 'thanh_pham' | 'phu_pham'; grade: string | null; quantityKg: number; bags: number | null; zoneId: string; expiresOn?: string | null }[];
   overReason: string | null;
   note: string | null;
 }
@@ -79,6 +79,7 @@ export class ProcessingService {
 
   async createOrder(input: OrderInput, ctx: AuthContext) {
     if (input.processedOn > new Date().toISOString().slice(0, 10)) throw new BadRequestException('Ngày sơ chế không được ở tương lai');
+    if (input.outputs.some((o) => o.expiresOn && o.expiresOn <= input.processedOn)) throw new BadRequestException('Hạn dùng đầu ra phải sau ngày sơ chế');
     if (new Set(input.inputs.map((i) => i.stockLotId)).size !== input.inputs.length) throw new BadRequestException('Một lô tồn chỉ ghi một lần trong lệnh');
     return this.db.transaction(async (tx) => {
       if (!ctx.permissions.includes('KHO_GHI_PHIEU')) throw new ForbiddenException('Chỉ thủ kho ghi lệnh sơ chế');
@@ -179,6 +180,7 @@ export class ProcessingService {
             processingOrderId: o.id,
             status: hold ? 'cho_duyet' : 'san_sang',
             receivedOn: input.processedOn,
+            expiresOn: out.expiresOn ?? earliestExpiry(facts.map((f) => f.lot.expiresOn)),
             createdBy: ctx.user.id,
           })
           .returning({ id: stockLots.id });

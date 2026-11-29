@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import { kg, Khu, LOAI_LO_TON, NguonGoc, NHAN_EUDR, phanTram, SO_KHO, TRANG_THAI_LO_TON } from '@/lib/kho';
+import { kg, Khu, nhanHan, LOAI_LO_TON, NguonGoc, NHAN_EUDR, phanTram, SO_KHO, TRANG_THAI_LO_TON } from '@/lib/kho';
 import { LOAI_GIAO_DICH } from '@/lib/lo-hang';
 import { ngay, ngayGio } from '@/lib/nhan';
 import { useToi } from '@/lib/use-toi';
@@ -28,6 +28,7 @@ interface ChiTiet {
   parentId: string | null;
   status: string;
   receivedOn: string;
+  expiresOn: string | null;
   nguonGoc: NguonGoc[];
   soKho: { id: number; at: string; kind: string; quantityKg: number; fromZoneCode: string | null; toZoneCode: string | null; note: string | null; actorName: string }[];
   khuKhac: Khu[];
@@ -86,6 +87,7 @@ export default function LoTon() {
             <div className="o"><div className="phu">Đang ở</div><div className="so-lon">{d.zoneCode}</div><div className="phu">{d.zoneName}, {d.facilityName}</div></div>
             <div className="o"><div className="phu">Còn lại</div><div className="so-lon">{kg(d.remainingKg)}</div><div className="phu">ban đầu {kg(d.initialKg)}{d.bags ? ` · ${d.bags} bao` : ''}</div></div>
             <div className="o"><div className="phu">Ngày nhận</div><div className="so-lon">{ngay(d.receivedOn)}</div>{d.parentId && <div className="phu">{d.source === 'chuyen_kho' ? 'chuyển từ' : 'tách từ'} <Link href={`/kho/lo-ton/${d.parentId}`}>lô gốc</Link></div>}</div>
+            {d.expiresOn && <div className="o"><div className="phu">Hạn dùng</div><div className="so-lon">{ngay(d.expiresOn)}</div><div><span className={nhanHan(d.expiresOn)!.lop}>{nhanHan(d.expiresOn)!.chu}</span></div></div>}
           </div>
 
           <h2>Nguồn gốc</h2>

@@ -5,7 +5,7 @@ import type { AuthContext } from '../auth/auth.types';
 import { DB, Db, DbExecutor } from '../db/db';
 import { commodities, exportLots, facilities, facilityKeepers, goodsIssueLines, goodsIssues, lotAllocations, partners, purchaseLots, stockLotOrigins, stockLots, stockMoves, users } from '../db/schema';
 import { LotsService } from '../lots/lots.service';
-import { issueRefusal, toPurchaseLots } from './kho.rules';
+import { expiryStatus, issueRefusal, toPurchaseLots } from './kho.rules';
 import { returnIssuedStock } from './stock-return';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -89,7 +89,7 @@ export class IssueService {
       const byId = new Map(lots.map((l) => [l.id, l]));
       for (const l of input.lines) {
         const s = byId.get(l.stockLotId)!;
-        const bad = issueRefusal({ ...s, quantityKg: l.quantityKg }, exp, input.facilityId, sector);
+        const bad = issueRefusal({ ...s, quantityKg: l.quantityKg }, exp, input.facilityId, sector) ?? (expiryStatus(s.expiresOn, input.issuedOn).level === 'het_han' ? `${s.code} đã quá hạn dùng (${s.expiresOn!.split('-').reverse().join('/')}), không xuất được` : null);
         if (bad) throw new BadRequestException(bad);
       }
       const total = r2(input.lines.reduce((s, l) => s + l.quantityKg, 0));

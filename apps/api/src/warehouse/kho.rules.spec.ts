@@ -117,3 +117,52 @@ describe('Nguồn gốc theo tỷ lệ khối lượng (KS-2)', () => {
     expect(s.reduce((a, x) => a + x.share, 0)).toBeCloseTo(1, 9);
   });
 });
+
+import { coldReadingRefusal, dailyReadings, earliestExpiry, expiryRefusal, expiryStatus } from './kho.rules';
+
+describe('Kho lạnh và hạn dùng (KS-9)', () => {
+  it('chỉ ghi nhiệt độ ở kho lạnh; nóng hơn −18 °C phải ghi việc đã làm', () => {
+    expect(coldReadingRefusal(khu('kho_lanh'), -20, null)).toBeNull();
+    expect(coldReadingRefusal(khu('kho_lanh'), -18, null)).toBeNull();
+    expect(coldReadingRefusal(khu('kho_lanh'), -17.5, null)).toMatch(/ghi việc đã làm/);
+    expect(coldReadingRefusal(khu('kho_lanh'), -17.5, 'Báo thợ sửa máy nén')).toBeNull();
+    expect(coldReadingRefusal(khu('thuong'), -20, null)).toMatch(/không phải kho lạnh/);
+    expect(coldReadingRefusal(khu('kho_lanh', false), -20, null)).toMatch(/ngừng dùng/);
+  });
+
+  it('hạn dùng: quá hạn, gần hết hạn trong 30 ngày, còn hạn', () => {
+    expect(expiryStatus(null, '2026-11-29')).toEqual({ daysLeft: null, level: null });
+    expect(expiryStatus('2026-11-28', '2026-11-29')).toEqual({ daysLeft: -1, level: 'het_han' });
+    expect(expiryStatus('2026-11-29', '2026-11-29')).toEqual({ daysLeft: 0, level: 'gan_het' });
+    expect(expiryStatus('2026-12-29', '2026-11-29')).toEqual({ daysLeft: 30, level: 'gan_het' });
+    expect(expiryStatus('2026-12-30', '2026-11-29')).toEqual({ daysLeft: 31, level: 'con' });
+  });
+
+  it('nhận hàng: thủy sản bắt buộc ghi hạn; hạn phải sau ngày nhận', () => {
+    expect(expiryRefusal('thuy_san', '2026-11-20', null)).toMatch(/phải ghi hạn dùng/);
+    expect(expiryRefusal('ca_phe', '2026-11-20', null)).toBeNull();
+    expect(expiryRefusal('gia_vi', '2026-11-20', '2026-11-20')).toMatch(/sau ngày nhận/);
+    expect(expiryRefusal('thuy_san', '2026-11-20', '2027-05-20')).toBeNull();
+  });
+
+  it('đầu ra sơ chế lấy hạn sớm nhất của đầu vào', () => {
+    expect(earliestExpiry(['2027-03-01', null, '2027-01-15'])).toBe('2027-01-15');
+    expect(earliestExpiry([null, null])).toBeNull();
+  });
+
+  it('gộp nhiệt độ theo ngày giờ Việt Nam, đánh dấu thiếu lần ghi và lần nóng', () => {
+    const d = dailyReadings(
+      [
+        { readAt: new Date('2026-11-28T23:30:00Z'), tempC: -20 }, // 6:30 sáng 29/11 giờ VN
+        { readAt: new Date('2026-11-29T09:00:00Z'), tempC: -16.5 },
+        { readAt: new Date('2026-11-28T03:00:00Z'), tempC: -21 },
+      ],
+      ['2026-11-29', '2026-11-28', '2026-11-27'],
+    );
+    expect(d).toEqual([
+      { day: '2026-11-29', count: 2, maxC: -16.5, minC: -20, missing: false, warm: true },
+      { day: '2026-11-28', count: 1, maxC: -21, minC: -21, missing: true, warm: false },
+      { day: '2026-11-27', count: 0, maxC: null, minC: null, missing: true, warm: false },
+    ]);
+  });
+});

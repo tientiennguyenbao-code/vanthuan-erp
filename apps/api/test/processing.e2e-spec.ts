@@ -49,7 +49,7 @@ describe('Kho: lệnh sơ chế, định mức hao hụt, truy xuất qua sơ ch
   }
   async function nhan(loMuaId: string, khuId: string, kg: number, thuGom = true) {
     if (thuGom) await nv.post(`/api/lo-mua/${loMuaId}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: kg }).expect(200);
-    const r = await tk1.post('/api/kho/nhan-hang').send({ loMuaId, khoId: ids.kho1, khuId, ngayNhan: '2026-11-20', khoiLuongKg: kg, soBao: Math.round(kg / 60) }).expect(201);
+    const r = await tk1.post('/api/kho/nhan-hang').send({ loMuaId, khoId: ids.kho1, khuId, ngayNhan: '2026-11-20', khoiLuongKg: kg, soBao: Math.round(kg / 60), hanDung: '2027-11-20' }).expect(201);
     return r.body.stockLotId as string;
   }
   const commodity = async (name: string, sector: string) =>
