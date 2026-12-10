@@ -72,7 +72,7 @@ export default function DanhSachLoMua() {
     <KhungTrang toi={toi}>
       <p><Link href="/lo-hang">← Bảng điều phối</Link></p>
       <h1>Lô mua</h1>
-      <p className="phu">Hàng của một nhà cung cấp theo một hợp đồng đã ký. Thu gom, sơ chế và nhập kho ghi theo lô mua; khi đóng gói, hàng được phân bổ sang các lô xuất.</p>
+      <p className="phu">Hàng của một nhà cung cấp theo một hợp đồng đã ký. Thu gom ghi theo lô mua; hàng vào kho, sơ chế, xuất kho ghi ở phân hệ Kho. Khi đóng gói, hàng được phân bổ sang các lô xuất.</p>
       {loi && <div className="loi" role="alert">{loi}</div>}
       <div className="hang" style={{ marginTop: 16 }}>
         <div>

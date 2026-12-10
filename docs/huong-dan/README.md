@@ -9,7 +9,7 @@ Ghi chú kỹ thuật cho kỹ sư nằm ở thư mục `docs/` (ví dụ `docs/
 | Phân hệ | Trạng thái |
 |---|---|
 | [Kho và sơ chế](kho/README.md) | Đã có |
-| Nguồn cung và thu mua | Sẽ viết |
+| [Nguồn cung và thu mua](nguon-cung/README.md) | Đã có |
 | Bán hàng và người mua | Sẽ viết |
 | Hợp đồng, lô hàng, chứng từ, phí | Sẽ viết |
 
