@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, between, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, between, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service';
 import type { AuthContext } from '../auth/auth.types';
 import { DB, Db, DbExecutor } from '../db/db';
@@ -121,7 +121,7 @@ export class CollectionService {
       .select({ id: purchaseLots.id, code: purchaseLots.code, status: purchaseLots.status, collectedKg: purchaseLots.collectedKg, eudrClass: purchaseLots.eudrClass, harvestDate: purchaseLots.harvestDate, commodityName: commodities.name, sector: commodities.sector })
       .from(purchaseLots)
       .innerJoin(commodities, eq(commodities.id, purchaseLots.commodityId))
-      .where(and(eq(purchaseLots.supplierPartnerId, partnerId), inArray(purchaseLots.status, ['thu_gom', 'da_so_che', 'da_nhap_kho'])))
+      .where(and(eq(purchaseLots.supplierPartnerId, partnerId), ne(purchaseLots.status, 'da_huy')))
       .orderBy(desc(purchaseLots.createdAt));
     return { lo: rows };
   }
@@ -242,7 +242,7 @@ export class CollectionService {
     return this.db.transaction(async (tx) => {
       const lot = await this.lot(lotId, tx, true);
       const source = await this.access(lot, ctx, true, tx);
-      if (lot.status !== 'thu_gom') throw new BadRequestException('Lô đã qua bước thu gom');
+      if (lot.status !== 'thu_gom') throw new BadRequestException('Lô mua đã huỷ');
       if (input.harvestDate > today()) throw new BadRequestException('Ngày thu hoạch không được sau hôm nay');
       if (!(input.quantityKg > 0)) throw new BadRequestException('Khối lượng phải lớn hơn 0');
       if (input.catchTripId) return this.createFromTrip(tx, lot, source, input, ctx, ip);
@@ -382,7 +382,13 @@ export class CollectionService {
       const lot = await this.lot(s.purchaseLotId, tx, true);
       await this.access(lot, ctx, true, tx);
       if (s.voidedAt) throw new BadRequestException('Phiếu đã huỷ');
-      if (lot.status !== 'thu_gom') throw new BadRequestException('Lô đã qua bước thu gom nên không huỷ phiếu được');
+      if (lot.status !== 'thu_gom') throw new BadRequestException('Lô mua đã huỷ');
+      // Hàng đã cân vào kho hoặc đã phân bổ cho lô xuất thì khối lượng đã được dùng: không huỷ phiếu nữa.
+      const [{ used }] = await tx.execute<{ used: boolean }>(
+        sql`select exists (select 1 from goods_receipts where purchase_lot_id = ${lot.id} and voided_at is null)
+            or exists (select 1 from lot_allocations where purchase_lot_id = ${lot.id} and cancelled_at is null) as used`,
+      ).then((r) => r.rows);
+      if (used) throw new BadRequestException('Hàng của lô đã nhận vào kho hoặc đã phân bổ cho lô xuất nên không huỷ phiếu được');
       await tx.update(collectionSlips).set({ voidedAt: new Date(), voidedBy: ctx.user.id, voidReason: reason }).where(eq(collectionSlips.id, s.id));
       await tx.update(purchaseLots).set({ collectedKg: r2(lot.collectedKg - s.quantityKg), updatedAt: new Date() }).where(eq(purchaseLots.id, lot.id));
       await tx.insert(lotEvents).values({ purchaseLotId: lot.id, kind: 'huy_phieu', quantityKg: s.quantityKg, note: `Phiếu ${s.code}: ${reason}`, actorUserId: ctx.user.id });

@@ -177,7 +177,6 @@ describe('Kế hoạch thu mua: sản lượng ước tính, cung đủ điều 
     const hdm = await signed({ loai: 'mua', benBanId: ncc, dieuKhoan: terms(5) });
     const lm = (await nv.post('/api/lo-mua').send({ hopDongId: hdm }).expect(201)).body.id;
     await nv.post(`/api/lo-mua/${lm}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 3000 }).expect(200);
-    await nv.post(`/api/lo-mua/${lm}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 2800 }).expect(200);
     const s1 = (await tm.get('/api/ke-hoach-thu-mua?nganh=ca_phe').expect(200)).body;
     await nv.post(`/api/lo-xuat/${lx}/phan-bo`).send({ loMuaId: lm, khoiLuongKg: 1500 }).expect(201);
     const s2 = (await tm.get('/api/ke-hoach-thu-mua?nganh=ca_phe').expect(200)).body;

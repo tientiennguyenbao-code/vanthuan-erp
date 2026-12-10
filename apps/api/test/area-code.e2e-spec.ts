@@ -101,7 +101,6 @@ describe('Đối chiếu mã số vùng trồng: gửi kèm bản scan, người
     const thua = (await tm.post(`/api/nguon-cung/${ncc}/thua`).send({ farmerId: ho, growingAreaId: ids.vung, kind: 'thua', crop: 'Tiêu', geometry: { type: 'Point', coordinates: [108.2, 13.6] }, declaredAreaHa: 1 }).expect(201)).body.id;
     const lm = (await nv.post('/api/lo-mua').send({ hopDongId: await signed({ loai: 'moi_gioi', benBanId: ncc, dieuKhoan: terms(5) }) }).expect(201)).body.id;
     await tm.post(`/api/lo-mua/${lm}/phieu-thu-gom`).send({ farmerId: ho, plotId: thua, harvestDate: '2026-11-10', quantityKg: 1000 }).expect(201);
-    await nv.post(`/api/lo-mua/${lm}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 1000 }).expect(200);
     const lx = (await nv.post('/api/lo-xuat').send({ hopDongDoiUngId: await signed({ loai: 'mua_ban_truc_tiep', benBanId: ncc, benMuaId: buyer, dieuKhoan: terms(1, { tyLePhiPhanTram: null }) }), thiTruong: 'CN' }).expect(201)).body.id;
     await nv.post(`/api/lo-xuat/${lx}/phan-bo`).send({ loMuaId: lm, khoiLuongKg: 1000 }).expect(201);
     const maSoVung = async () => {

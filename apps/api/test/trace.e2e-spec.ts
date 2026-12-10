@@ -112,9 +112,9 @@ describe('Truy xuất gia vị và thủy sản: nhật ký thuốc BVTV, mã c�
   });
 
   it('truy xuất lô xuất EU: tỷ lệ kg theo phần phân bổ, chưa đạt khi có hàng ghi tay và thửa thiếu nhật ký thuốc', async () => {
-    await nv.post(`/api/lo-mua/${ids.lm}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 500, ghiChu: 'Hàng thương lái' }).expect(200);
     ids.xuong = (await tp.post('/api/danh-muc/co-so').send({ name: `Xưởng tiêu Chư Sê ${n}`, kind: 'xuong_so_che', ownership: 'tu_van_hanh' }).expect(201)).body.id;
-    await nv.post(`/api/lo-mua/${ids.lm}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 4000, coSoId: ids.xuong }).expect(200);
+    // Hàng đi thẳng, không qua kho: cơ sở lấy theo nơi ghi thu gom
+    await nv.post(`/api/lo-mua/${ids.lm}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 500, coSoId: ids.xuong, ghiChu: 'Hàng thương lái' }).expect(200);
 
     ids.ttEu = await signed({ loai: 'mua_ban_truc_tiep', benBanId: ncc, benMuaId: buyerEu, dieuKhoan: terms(2, { tyLePhiPhanTram: null }) });
     ids.lxEu = (await nv.post('/api/lo-xuat').send({ hopDongDoiUngId: ids.ttEu, thiTruong: 'EU' }).expect(201)).body.id;

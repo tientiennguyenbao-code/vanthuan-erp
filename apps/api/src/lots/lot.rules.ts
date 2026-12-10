@@ -6,7 +6,11 @@
 export const MARKETS = ['US', 'EU', 'CN'] as const;
 export type Market = (typeof MARKETS)[number];
 
-export const PURCHASE_LOT_STATUSES = ['thu_gom', 'da_so_che', 'da_nhap_kho', 'da_huy'] as const;
+/**
+ * Lô mua chỉ còn hai trạng thái. Sơ chế và nhập kho làm ở phân hệ Kho (phiếu nhận hàng, lệnh sơ chế),
+ * không ghi trên lô mua nữa (Giám đốc đồng ý 10/12/2026).
+ */
+export const PURCHASE_LOT_STATUSES = ['thu_gom', 'da_huy'] as const;
 export type PurchaseLotStatus = (typeof PURCHASE_LOT_STATUSES)[number];
 
 /** Thứ tự các bước của lô xuất (không tính da_huy). */
@@ -98,7 +102,6 @@ export function allocationRefusal(
 ): string | null {
   if (exp.status !== 'dong_goi') return 'Chỉ phân bổ khi lô xuất đang ở bước đóng gói';
   if (lot.status === 'da_huy') return 'Lô mua đã huỷ';
-  if (lot.status === 'thu_gom') return 'Lô mua chưa sơ chế xong (chưa ghi hao hụt) nên chưa phân bổ được';
   if (lot.dealType !== exp.dealType) return 'Lô mua và lô xuất phải cùng loại giao dịch (mua đứt hoặc môi giới)';
   if (lot.commodityId !== exp.commodityId) return 'Lô mua và lô xuất phải cùng mặt hàng';
   if (exp.market === 'EU' && sector === 'ca_phe' && lot.eudrClass !== 'du') {

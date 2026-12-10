@@ -176,7 +176,7 @@ describe('Phiếu thu gom, trần sản lượng, nhãn đủ EUDR', () => {
     await tm.get('/api/cong/thu-gom').expect(403);
   });
 
-  it('huỷ phiếu sai: trừ lại khối lượng, ghi lý do; không huỷ được sau khi sơ chế', async () => {
+  it('huỷ phiếu sai: trừ lại khối lượng, ghi lý do', async () => {
     await s1.post(`/api/cong/thu-gom/phieu/${ids.p2}/huy`).send({ lyDo: 'Cân nhầm, cân lại' }).expect(200);
     await s1.post(`/api/cong/thu-gom/phieu/${ids.p2}/huy`).send({ lyDo: 'Lần nữa' }).expect(400);
     const lot = await nv.get(`/api/lo-mua/${ids.lmDu}`).expect(200);
@@ -184,11 +184,6 @@ describe('Phiếu thu gom, trần sản lượng, nhãn đủ EUDR', () => {
     expect(lot.body.suKien.at(-1)).toMatchObject({ kind: 'huy_phieu', quantityKg: 1500 });
     const audit = await pool.query(`select action from audit_log where entity_id = $1 order by id`, [ids.p2]);
     expect(audit.rows.map((r) => r.action)).toEqual(['phieu_thu_gom.tao', 'phieu_thu_gom.huy']);
-
-    await nv.post(`/api/lo-mua/${ids.lmDu}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 4000 }).expect(200);
-    await nv.post(`/api/lo-mua/${ids.lmKhong}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 1200 }).expect(200);
-    await tm.post(`/api/phieu-thu-gom/${ids.p1}/huy`).send({ lyDo: 'Thử huỷ' }).expect(400);
-    await tm.post(`/api/lo-mua/${ids.lmDu}/phieu-thu-gom`).send(slip({ quantityKg: 10 })).expect(400);
   });
 
   it('lô xuất đi EU chỉ nhận cà phê đủ EUDR', async () => {
@@ -196,5 +191,8 @@ describe('Phiếu thu gom, trần sản lượng, nhãn đủ EUDR', () => {
     const bad = await nv.post(`/api/lo-xuat/${ids.lx}/phan-bo`).send({ loMuaId: ids.lmKhong, khoiLuongKg: 1000 }).expect(400);
     expect(bad.body.message).toMatch(/đủ điều kiện EUDR/);
     await nv.post(`/api/lo-xuat/${ids.lx}/phan-bo`).send({ loMuaId: ids.lmDu, khoiLuongKg: 4000 }).expect(201);
+    // Đã phân bổ: không huỷ phiếu được nữa
+    const r = await tm.post(`/api/phieu-thu-gom/${ids.p1}/huy`).send({ lyDo: 'Thử huỷ' }).expect(400);
+    expect(r.body.message).toMatch(/đã phân bổ/);
   });
 });

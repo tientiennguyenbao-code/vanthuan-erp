@@ -29,7 +29,7 @@ describe('quy tắc lô hàng', () => {
   });
 
   it('không phân bổ khác mặt hàng, khác loại giao dịch', () => {
-    const lot = { status: 'da_so_che', dealType: 'mua_dut', commodityId: 'm1', availableKg: 1000, allocatedKg: 0 };
+    const lot = { status: 'thu_gom', dealType: 'mua_dut', commodityId: 'm1', availableKg: 1000, allocatedKg: 0 };
     const exp = { status: 'dong_goi', dealType: 'mua_dut', commodityId: 'm1' };
     expect(allocationRefusal(lot, exp, 500)).toBeNull();
     expect(allocationRefusal(lot, { ...exp, commodityId: 'm2' }, 500)).toMatch(/cùng mặt hàng/);

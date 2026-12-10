@@ -102,7 +102,6 @@ describe('Báo cáo kinh doanh theo tháng', () => {
     const ban = await signed({ loai: 'ban', benMuaId: buyerCn, dieuKhoan: terms(10, 4800) });
     const lm = (await nv.post('/api/lo-mua').send({ hopDongId: mua }).expect(201)).body.id;
     await nv.post(`/api/lo-mua/${lm}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 10000 }).expect(200);
-    await nv.post(`/api/lo-mua/${lm}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 10000 }).expect(200);
     const lx = (await nv.post('/api/lo-xuat').send({ hopDongDoiUngId: ban, thiTruong: 'CN', etd: '2027-01-20' }).expect(201)).body.id;
     await nv.post(`/api/lo-xuat/${lx}/phan-bo`).send({ loMuaId: lm, khoiLuongKg: 10000 }).expect(201);
     for (const p of (await tp.get(`/api/lo-xuat/${lx}`).expect(200)).body.phanBo) await tp.post(`/api/phan-bo/${p.id}/duyet`).expect(200);

@@ -13,7 +13,7 @@ Theo "Thiết kế phân hệ Kho và Sơ chế" (KS-1..9). Bước K1: kho, khu
 
 ## Lô tồn và nhận hàng
 - Phiếu nhận hàng: mỗi chuyến xe một phiếu (cân tại kho, số bao, độ ẩm). Mỗi phiếu sinh một lô tồn nguyên liệu, mang 100% nguồn gốc từ lô mua.
-- Phần mềm so tổng đã nhận với tổng thu gom của lô mua: nhận nhiều hơn quá 1% thì cảnh báo; nhận ít hơn quá 1% chỉ cảnh báo khi lô đã thôi thu gom. Không chặn.
+- Phần mềm so tổng đã nhận với tổng thu gom của lô mua: nhận nhiều hơn quá 1% thì cảnh báo; không chặn.
 - Huỷ phiếu (kèm lý do) chỉ khi hàng của phiếu chưa bị chuyển, tách hay dùng.
 - Chuyển khu trong cùng kho: chuyển cả lô giữ nguyên mã; chuyển một phần thì tách thành lô tồn mới, cùng tỷ lệ nguồn gốc.
 - Sổ kho (stock_moves) chỉ ghi thêm, chặn sửa, xoá trong cơ sở dữ liệu.
@@ -66,5 +66,12 @@ Theo "Thiết kế phân hệ Kho và Sơ chế" (KS-1..9). Bước K1: kho, khu
 - Trang /cong/kho: chỉ thấy kho mà đối tác của mình sở hữu (thuê, của nhà cung cấp). Ghi phiếu nhận hàng, lệnh sơ chế, phiếu xuất kho đúng khuôn của thủ kho. Kho của nhà cung cấp chỉ nhận lô mua của chính nhà cung cấp đó. Lô xuất chỉ hiện mã, mặt hàng, thị trường.
 - Khi gửi, phần mềm chạy thử phiếu theo đúng quy tắc kho (khu EUDR, kho lạnh, sức chứa, cân bằng khối lượng, hạn dùng, hợp đồng lô xuất) rồi bỏ, nên lỗi hiện ngay. Phiếu đúng thành PDT-YYYY-NNNN, chờ xác nhận; chưa vào tồn.
 - Trang /kho/doi-tac: thủ kho được giao kho đó hoặc nhân viên thu mua (KHO_XAC_NHAN_DOI_TAC) xác nhận thì phần mềm lập phiếu thật (PNH, LSC, PXK) như thủ kho ghi, người xác nhận đứng tên; hoặc trả lại kèm lý do. Đối tác rút lại được phiếu chưa xác nhận.
-- Bước "sơ chế" và "nhập kho" cũ trên lô mua vẫn còn; bỏ ở một PR riêng.
-- Bước "sơ chế" và "nhập kho" cũ trên lô mua chỉ còn dùng cho hàng không qua kho có thủ kho (kho thuê, kho nhà cung cấp) cho tới khi có cổng kho đối tác (K4, KS-4).
+
+## Bỏ bước "sơ chế", "nhập kho" cũ trên lô mua (Giám đốc đồng ý 10/12/2026)
+- Lô mua chỉ còn ghi thu gom (phiếu theo hộ, thửa, chuyến tàu, hoặc ghi tay) và huỷ. Trạng thái chỉ còn "Đang thu gom" và "Đã huỷ". POST /lo-mua/:id/su-kien chỉ nhận loai "thu_gom".
+- Sơ chế, nhập kho làm ở phân hệ Kho: phiếu nhận hàng, lệnh sơ chế (hao hụt ghi trên lệnh), phiếu xuất kho. Kho thuê, kho nhà cung cấp ghi qua cổng kho đối tác.
+- Hàng đi thẳng không qua kho (ví dụ nhà cung cấp giao thẳng ra cảng) vẫn phân bổ thẳng từ lô mua sang lô xuất, không cần bước sơ chế; khối lượng dùng được là khối lượng thu gom. Lô mua đã cân vào kho thì chỉ đi bằng phiếu xuất kho (như trước).
+- Khi ghi thu gom tay có thể chọn nơi nhận hàng; truy xuất của lô xuất ghi nơi này cùng các kho đã nhận hàng.
+- Phiếu thu gom không huỷ được khi hàng của lô đã nhận vào kho hoặc đã phân bổ cho lô xuất.
+- Không còn mốc "thôi thu gom", nên phiếu nhận hàng chỉ cảnh báo khi nhận nhiều hơn thu gom quá 1%.
+- Di trú 0034: lô mua đang ở trạng thái cũ (đã sơ chế, đã nhập kho) chuyển về "Đang thu gom"; hao hụt đã ghi giữ nguyên.

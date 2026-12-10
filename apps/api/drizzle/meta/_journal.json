@@ -239,6 +239,13 @@
       "when": 1796884158501,
       "tag": "0033_kho_doi_tac",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796884909084,
+      "tag": "0034_bo_buoc_cu_lo_mua",
+      "breakpoints": true
     }
   ]
 }

@@ -16,8 +16,6 @@ export const TRANG_THAI_LO_XUAT: Record<string, string> = {
 
 export const TRANG_THAI_LO_MUA: Record<string, string> = {
   thu_gom: 'Đang thu gom',
-  da_so_che: 'Đã sơ chế',
-  da_nhap_kho: 'Đã nhập kho',
   da_huy: 'Đã huỷ',
 };
 

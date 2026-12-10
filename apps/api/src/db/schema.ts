@@ -489,7 +489,7 @@ export const purchaseLots = pgTable(
     commodityId: uuid('commodity_id')
       .notNull()
       .references(() => commodities.id),
-    /** thu_gom | da_so_che | da_nhap_kho | da_huy */
+    /** thu_gom | da_huy (sơ chế, nhập kho ghi ở phân hệ Kho) */
     status: text('status').notNull().default('thu_gom'),
     collectedKg: numeric('collected_kg', { precision: 14, scale: 2, mode: 'number' }).notNull().default(0),
     lossKg: numeric('loss_kg', { precision: 14, scale: 2, mode: 'number' }).notNull().default(0),
