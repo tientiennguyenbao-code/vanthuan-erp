@@ -299,3 +299,60 @@ export function dailyReadings(readings: { readAt: Date; tempC: number }[], days:
     };
   });
 }
+
+// ---------- Phí kho, phí sơ chế (KS-7) ----------
+
+export const COST_KINDS = ['luu_kho', 'so_che'] as const;
+export const COST_KIND_LABELS: Record<(typeof COST_KINDS)[number], string> = { luu_kho: 'Phí lưu kho', so_che: 'Phí sơ chế' };
+/** Kỳ phí lưu kho dài nhất (ngày) */
+export const COST_PERIOD_MAX_DAYS = 366;
+
+const dayMs = 86400000;
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / dayMs) + 1;
+
+/**
+ * Số kg × ngày một lô tồn nằm kho trong kỳ [from, to] (tính cả hai đầu): cộng số tồn cuối mỗi ngày.
+ * moves: thay đổi số lượng theo ngày nghiệp vụ (YYYY-MM-DD), mang dấu.
+ */
+export function kgDays(moves: { day: string; kg: number }[], from: string, to: string): number {
+  const sorted = [...moves].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  let bal = 0;
+  let i = 0;
+  while (i < sorted.length && sorted[i].day < from) bal += sorted[i++].kg;
+  let total = 0;
+  for (let t = Date.parse(from); t <= Date.parse(to); t += dayMs) {
+    const d = new Date(t).toISOString().slice(0, 10);
+    while (i < sorted.length && sorted[i].day <= d) bal += sorted[i++].kg;
+    total += Math.max(bal, 0);
+  }
+  return r2(total);
+}
+
+/**
+ * Chia số tiền theo trọng số, làm tròn đến cent; phần lẻ do làm tròn dồn vào phần lớn nhất để tổng khớp.
+ */
+export function splitByWeight<K>(totalUsd: number, items: { key: K; weight: number }[]): { key: K; weight: number; amountUsd: number }[] {
+  const positive = items.filter((x) => x.weight > 0);
+  const sum = positive.reduce((s, x) => s + x.weight, 0);
+  if (sum <= 0) return [];
+  const out = positive.map((x) => ({ key: x.key, weight: x.weight, amountUsd: r2((totalUsd * x.weight) / sum) }));
+  const diff = r2(totalUsd - out.reduce((s, x) => s + x.amountUsd, 0));
+  if (diff) {
+    const big = out.reduce((a, b) => (b.weight > a.weight ? b : a));
+    big.amountUsd = r2(big.amountUsd + diff);
+  }
+  return out;
+}
+
+/** Gợi ý tiền thuê kho: đơn giá mỗi tấn mỗi tháng × tấn-ngày / 30. */
+export function storageSuggestion(ratePerTonneMonth: number, kgDaysTotal: number): number {
+  return r2((ratePerTonneMonth * kgDaysTotal) / 1000 / 30);
+}
+
+/** Kiểm kỳ phí lưu kho. */
+export function costPeriodRefusal(from: string, to: string, today: string): string | null {
+  if (to < from) return 'Ngày cuối kỳ phải sau ngày đầu kỳ';
+  if (to > today) return 'Kỳ phí chưa kết thúc: chỉ ghi phí lưu kho cho kỳ đã qua';
+  if (daysBetween(from, to) > COST_PERIOD_MAX_DAYS) return `Một kỳ phí dài nhất ${COST_PERIOD_MAX_DAYS} ngày`;
+  return null;
+}

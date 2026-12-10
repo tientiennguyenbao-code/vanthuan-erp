@@ -34,6 +34,17 @@ describe('Quy tắc thanh toán và quyết toán', () => {
     expect(supplierPayLimitUsd(48000, 30000)).toBe(48000);
   });
 
+  it('phí kho, phí sơ chế phân bổ: mua đứt trừ vào biên, môi giới nhà cung cấp chịu nên chỉ theo dõi (KS-7)', () => {
+    const wh = [{ code: 'LM-1', storageUsd: 120.5, processingUsd: 80 }];
+    const md = computeSettlement(base({ warehouseCosts: wh }));
+    expect(md.dong.find((d) => d.ma === 'phi_kho_phan_bo')?.soTienUsd).toBe(-120.5);
+    expect(md.dong.find((d) => d.ma === 'phi_so_che_phan_bo')?.soTienUsd).toBe(-80);
+    expect(md.bienUsd).toBe(48000 - 44000 + 720 - 1500 - 200.5);
+    const mg = computeSettlement(base({ dealType: 'moi_gioi', warehouseCosts: wh }));
+    expect(mg.dong.some((d) => d.ma.startsWith('phi_kho') || d.ma.startsWith('phi_so_che'))).toBe(false);
+    expect(mg.tongHop).toMatchObject({ phiKhoPhanBoUsd: 120.5, phiSoChePhanBoUsd: 80 });
+  });
+
   it('đủ 6 điều kiện thì tính biên: doanh thu − giá vốn + phí − chi phí', () => {
     const r = computeSettlement(base());
     expect(r.dieuKien.every((d) => d.dat)).toBe(true);

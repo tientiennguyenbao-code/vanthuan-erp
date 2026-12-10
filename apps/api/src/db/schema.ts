@@ -226,6 +226,9 @@ export const facilities = pgTable('facilities', {
   capacityKg: bigint('capacity_kg', { mode: 'number' }),
   certifications: text('certifications'),
   active: boolean('active').notNull().default(true),
+  /** Đơn giá thuê kho theo tấn mỗi tháng (KS-7), để gợi ý số tiền phiếu phí lưu kho */
+  storageRate: numeric('storage_rate', { precision: 18, scale: 2, mode: 'number' }),
+  storageRateCurrency: text('storage_rate_currency'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -2068,3 +2071,57 @@ export const coldReadings = pgTable(
   (t) => [index('cold_readings_zone_idx').on(t.zoneId, t.readAt)],
 );
 export type ColdReading = typeof coldReadings.$inferSelect;
+
+/**
+ * Phiếu phí kho (KS-7): phí lưu kho của một kho trong một kỳ, hoặc phí sơ chế của một lệnh sơ chế.
+ * Lúc ghi, phần mềm chia ngay số tiền cho các lô mua (bảng warehouse_cost_shares): phí lưu kho theo kg × ngày
+ * hàng nằm kho trong kỳ, phí sơ chế theo kg đầu vào của lệnh. Không xoá; ghi sai thì huỷ kèm lý do.
+ */
+export const warehouseCosts = pgTable(
+  'warehouse_costs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull(),
+    /** luu_kho | so_che */
+    kind: text('kind').notNull(),
+    facilityId: uuid('facility_id')
+      .notNull()
+      .references(() => facilities.id),
+    periodFrom: text('period_from'),
+    periodTo: text('period_to'),
+    processingOrderId: uuid('processing_order_id').references(() => processingOrders.id),
+    amount: numeric('amount', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+    currency: text('currency').notNull(),
+    fxPerUsd: numeric('fx_per_usd', { precision: 18, scale: 4, mode: 'number' }),
+    amountUsd: numeric('amount_usd', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+    invoiceRef: text('invoice_ref'),
+    note: text('note'),
+    voidedAt: timestamp('voided_at', { withTimezone: true }),
+    voidedBy: uuid('voided_by').references(() => users.id),
+    voidReason: text('void_reason'),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('warehouse_costs_code_uq').on(t.code), index('warehouse_costs_facility_idx').on(t.facilityId)],
+);
+
+/** Phần phí của từng lô mua: trọng số (kg × ngày với phí lưu kho, kg với phí sơ chế) và số tiền USD. */
+export const warehouseCostShares = pgTable(
+  'warehouse_cost_shares',
+  {
+    costId: uuid('cost_id')
+      .notNull()
+      .references(() => warehouseCosts.id),
+    purchaseLotId: uuid('purchase_lot_id')
+      .notNull()
+      .references(() => purchaseLots.id),
+    /** mua_dut: Vạn Thuận chịu, vào quyết toán · moi_gioi: nhà cung cấp chịu, chỉ theo dõi */
+    dealType: text('deal_type').notNull(),
+    weight: numeric('weight', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+    amountUsd: numeric('amount_usd', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.costId, t.purchaseLotId] }), index('warehouse_cost_shares_purchase_idx').on(t.purchaseLotId)],
+);
+export type WarehouseCost = typeof warehouseCosts.$inferSelect;

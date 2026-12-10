@@ -6,6 +6,7 @@ import { DB, Db, DbExecutor } from '../db/db';
 import { complaints, ExportLot, exportLots, feeRequests, financings, lotAllocations, lotEvents, lotPayments, partners, priceFixations, purchaseLots, settlements } from '../db/schema';
 import { weightedFixedPrice } from '../sales/sales.rules';
 import { LotState, SettlementInput, toUsd } from './settlement.rules';
+import { exportLotWarehouseCosts } from '../warehouse/cost-share';
 
 export const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
@@ -159,6 +160,7 @@ export class LotFinanceService {
         passBackPurchaseLotId: c.passBackPurchaseLotId,
         passBackUsd: cUsd(c.passBackAmount, c.currency),
       })),
+      warehouseCosts: await exportLotWarehouseCosts(lot.id, exec),
     };
   }
 }

@@ -133,6 +133,8 @@ export const PERMISSIONS = [
   'SO_CHE_DUYET',
   /** Duyệt kết quả kiểm kê có lô lệch quá 0,5% (KS-6) */
   'KIEM_KE_DUYET',
+  /** Ghi phí lưu kho, phí sơ chế theo hoá đơn; phần mềm chia cho các lô mua (KS-7) */
+  'KHO_CHI_PHI',
   // Danh mục
   'DANH_MUC_QUAN_LY',
   // Quản trị
@@ -189,6 +191,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'HAN_MUC_DE_XUAT',
     'KHO_XEM',
     'KIEM_KE_DUYET',
+    'KHO_CHI_PHI',
   ],
   TRUONG_PHONG_KD: [
     'HOP_DONG_XEM_TAT_CA',
@@ -242,6 +245,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'DOI_TAC_XEM',
     'CONG_NO_XEM',
     'KHO_XEM',
+    'KHO_CHI_PHI',
   ],
   // Quản trị hệ thống chỉ quản lý tài khoản, không xem nội dung nghiệp vụ.
   QUAN_TRI_HE_THONG: ['TAI_KHOAN_QUAN_LY'],

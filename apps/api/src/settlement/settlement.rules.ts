@@ -115,6 +115,8 @@ export interface SettlementInput {
   fees: { status: string; amountUsd: number | null; baseUsd: number }[];
   financings: { id: string; status: string; amountUsd: number; feeUsd: number }[];
   complaints: { status: string; agreedUsd: number; passBackPurchaseLotId: string | null; passBackUsd: number }[];
+  /** Phí lưu kho, phí sơ chế phân bổ cho lô xuất qua các lô mua (KS-7) */
+  warehouseCosts?: { code: string; storageUsd: number; processingUsd: number }[];
 }
 
 export interface Condition {
@@ -146,6 +148,9 @@ export interface SettlementResult {
     phiThuXepVonPhaiThuUsd: number;
     phiThuXepVonDaThuUsd: number;
     dongKeHoachConMo: number;
+    /** Phí kho và sơ chế phân bổ cho lô: mua đứt tính vào biên, môi giới nhà cung cấp chịu (chỉ theo dõi) */
+    phiKhoPhanBoUsd: number;
+    phiSoChePhanBoUsd: number;
   };
   bienUsd: number;
   bienPhanTram: number | null;
@@ -254,6 +259,13 @@ export function computeSettlement(x: SettlementInput): SettlementResult {
   if (finFeePaid || finFeeDue) dong.push({ ma: 'phi_thu_xep_von', ten: 'Phí thu xếp vốn đã thu', soTienUsd: r2(finFeePaid) });
   const cats = [...new Set(x.payments.filter((p) => p.kind === 'chi_phi').map((p) => p.category ?? 'khac'))].sort();
   for (const c of cats) dong.push({ ma: `chi_phi:${c}`, ten: `Chi phí ${COST_LABELS[c] ?? c}`, soTienUsd: r2(-sum('chi_phi', (p) => (p.category ?? 'khac') === c)) });
+  const wh = x.warehouseCosts ?? [];
+  const storage = r2(wh.reduce((s, w) => s + w.storageUsd, 0));
+  const processing = r2(wh.reduce((s, w) => s + w.processingUsd, 0));
+  if (x.dealType === 'mua_dut') {
+    if (storage) dong.push({ ma: 'phi_kho_phan_bo', ten: 'Phí lưu kho phân bổ (theo kg × ngày nằm kho)', soTienUsd: -storage });
+    if (processing) dong.push({ ma: 'phi_so_che_phan_bo', ten: 'Phí sơ chế phân bổ (theo kg đầu vào)', soTienUsd: -processing });
+  }
   const repaid = sum('tra_ngan_hang');
   const principal = x.financings.filter((f) => f.status === 'da_tat_toan').reduce((s, f) => s + f.amountUsd, 0);
   if (repaid || principal) dong.push({ ma: 'chi_phi_von', ten: 'Chi phí vốn (lãi, phí ngân hàng)', soTienUsd: r2(-(repaid - principal)) });
@@ -275,6 +287,8 @@ export function computeSettlement(x: SettlementInput): SettlementResult {
       phiThuXepVonPhaiThuUsd: r2(finFeeDue),
       phiThuXepVonDaThuUsd: r2(finFeePaid),
       dongKeHoachConMo: x.pendingPayments,
+      phiKhoPhanBoUsd: storage,
+      phiSoChePhanBoUsd: processing,
     },
     bienUsd: bien,
     bienPhanTram: base > 0 ? Math.round((bien / base) * 100000) / 1000 : null,
