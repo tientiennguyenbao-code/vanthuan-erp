@@ -459,7 +459,8 @@ interface Ban {
 }
 interface QuyetToan {
   dieuKien: DieuKien[];
-  duThao: { dong: Dong[]; bienUsd: number; bienPhanTram: number | null };
+  duThao: { dong: Dong[]; bienUsd: number; bienPhanTram: number | null; tongHop: Record<string, number | null> };
+  loaiGiaoDich: string;
   duToan: { phanTram: number; nguon: string } | null;
   banQuyetToan: Ban[];
   quyen: { lap: boolean; canNhapDuToan: boolean };
@@ -497,6 +498,10 @@ export function QuyetToanLo({ loId, version }: { loId: string; version?: number 
           </ul>
           <strong>Dự thảo theo số liệu hiện tại</strong>
           <BangDong dong={d.duThao.dong} bien={d.duThao.bienUsd} pct={d.duThao.bienPhanTram} />
+          {d.loaiGiaoDich === 'moi_gioi' && ((d.duThao.tongHop.phiKhoPhanBoUsd ?? 0) > 0 || (d.duThao.tongHop.phiSoChePhanBoUsd ?? 0) > 0) && (
+            <p className="phu">Phí kho {usd(d.duThao.tongHop.phiKhoPhanBoUsd ?? 0)}, phí sơ chế {usd(d.duThao.tongHop.phiSoChePhanBoUsd ?? 0)} của hàng trong lô do nhà cung cấp chịu (môi giới): chỉ theo dõi, không trừ vào biên.</p>
+          )}
+          {d.loaiGiaoDich === 'mua_dut' && <p className="phu">Phí lưu kho, phí sơ chế lấy từ <a href="/kho/chi-phi">phiếu phí kho</a>, chia theo số kg lô đã xuất. Không ghi lại các khoản này ở lịch thu chi để khỏi tính hai lần.</p>}
           <p className="phu">{d.duToan ? `Biên dự toán ${d.duToan.phanTram}% theo ${d.duToan.nguon}.` : 'Không có báo giá làm dự toán: kế toán ghi biên dự toán theo phương án kinh doanh khi lập.'} Giám đốc duyệt thêm khi lô lỗ hoặc biên thấp hơn dự toán quá 10%.</p>
           {d.quyen.lap && (
             <form className="hang" onSubmit={(e) => { e.preventDefault(); lam(() => api(`/lo-xuat/${loId}/quyet-toan`, { body: { bienDuToanPhanTram: duToan ? so(duToan) : null } }), 'Đã lập quyết toán, chờ Kế toán trưởng duyệt. Số liệu tiền của lô đã khoá.'); }}>

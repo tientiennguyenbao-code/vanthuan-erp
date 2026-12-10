@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
 import { LotsModule } from '../lots/lots.module';
 import { ColdService } from './cold.service';
+import { CostController } from './cost.controller';
+import { CostService } from './cost.service';
 import { CountService } from './count.service';
 import { IssueController } from './issue.controller';
 import { IssueService } from './issue.service';
@@ -14,7 +16,7 @@ import { WarehouseService } from './warehouse.service';
 
 @Module({
   imports: [AuditModule, LotsModule],
-  controllers: [IssueController, StockControlController, ProcessingController, WarehouseController],
-  providers: [WarehouseService, ProcessingService, IssueService, TransferService, CountService, ColdService],
+  controllers: [CostController, IssueController, StockControlController, ProcessingController, WarehouseController],
+  providers: [WarehouseService, ProcessingService, IssueService, TransferService, CountService, ColdService, CostService],
 })
 export class WarehouseModule {}

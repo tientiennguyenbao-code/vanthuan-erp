@@ -52,6 +52,15 @@ Theo "Thiết kế phân hệ Kho và Sơ chế" (KS-1..9). Bước K1: kho, khu
 - Hạn dùng: thủy sản bắt buộc ghi khi nhận hàng, mặt hàng khác tuỳ chọn; hạn phải sau ngày nhận. Lô tách và lô chuyển kho mang theo hạn; đầu ra sơ chế lấy hạn sớm nhất của các lô vào, hoặc hạn thủ kho ghi (ví dụ sau cấp đông).
 - Lô có hạn xếp hạn sớm trước; còn 30 ngày trở xuống là gần hết hạn. Phiếu xuất kho gợi ý lô hạn sớm trước và không cho xuất lô đã quá hạn.
 
-## Chưa làm (K4)
-- Chi phí kho, sơ chế vào quyết toán; kho thuê và kho nhà cung cấp ghi qua cổng đối tác.
+## Phí lưu kho, phí sơ chế (K4a, KS-7)
+- Kế toán (KHO_CHI_PHI: kế toán viên, Kế toán trưởng) ghi phiếu phí (PK-NNNN) theo hoá đơn, trang /kho/chi-phi. Phí không phải USD thì ghi tỷ giá; phiếu lưu cả số gốc và số quy USD.
+- Phí lưu kho: chọn kho và kỳ đã qua (tối đa 366 ngày). Phần mềm cộng kg × ngày của mọi lô tồn ở kho trong kỳ (số tồn cuối mỗi ngày, theo ngày ghi trên phiếu nhận, xuất, sơ chế, chuyển, kiểm kê), quy về lô mua theo tỷ lệ nguồn gốc và chia số tiền theo đó.
+- Phí sơ chế: chọn lệnh sơ chế (không chọn được lệnh bị từ chối). Chia theo kg mỗi lô mua đưa vào lệnh.
+- Đơn giá thuê kho (theo tấn mỗi tháng) do Trưởng phòng KD hoặc Ban Giám đốc khai; nút "Xem hàng nằm kho trong kỳ" cho tấn bình quân và số tiền gợi ý.
+- Quyết toán lô xuất: phần phí của một lô mua chia tiếp theo kg đã xuất cho lô xuất, trên tổng kg đã xuất cho mọi lô xuất cộng kg còn trong kho (trừ phụ phẩm). Phụ phẩm và hao hụt không gánh phí riêng. Mua đứt: hai dòng "Phí lưu kho phân bổ", "Phí sơ chế phân bổ" trừ vào biên. Môi giới: nhà cung cấp chịu, chỉ hiện để theo dõi.
+- Huỷ phiếu phí phải ghi lý do; không huỷ được khi phí đã vào một bản quyết toán. Ghi phiếu mới cho lô đã lập quyết toán thì phần mềm báo để kế toán biết.
+- Không ghi lại phí kho, phí sơ chế ở lịch thu chi của lô để khỏi tính hai lần.
+
+## Chưa làm (K4b)
+- Kho thuê và kho nhà cung cấp ghi qua cổng đối tác, Vạn Thuận xác nhận (KS-4).
 - Bước "sơ chế" và "nhập kho" cũ trên lô mua chỉ còn dùng cho hàng không qua kho có thủ kho (kho thuê, kho nhà cung cấp) cho tới khi có cổng kho đối tác (K4, KS-4).
