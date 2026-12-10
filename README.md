@@ -12,6 +12,7 @@ Thiết kế nghiệp vụ và kỹ thuật nằm trong các tài liệu thiết
 | `apps/api/drizzle` | Các tệp thay đổi cấu trúc cơ sở dữ liệu (SQL), chạy lần lượt |
 | `apps/web` | Giao diện web (Next.js), dùng được trên máy tính và điện thoại |
 | `docs` | Ghi chú kỹ thuật cho kỹ sư |
+| `docs/huong-dan` | Hướng dẫn sử dụng cho người dùng, theo phân hệ và vai trò |
 
 ## Chạy trên máy lập trình
 
