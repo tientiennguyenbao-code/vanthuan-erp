@@ -11,7 +11,7 @@ Ghi chú kỹ thuật cho kỹ sư nằm ở thư mục `docs/` (ví dụ `docs/
 | [Kho và sơ chế](kho/README.md) | Đã có |
 | [Nguồn cung và thu mua](nguon-cung/README.md) | Đã có |
 | [Bán hàng và người mua](ban-hang/README.md) | Đã có |
-| Hợp đồng, lô hàng, chứng từ, phí | Sẽ viết |
+| [Đối tác, hợp đồng, lô hàng, chứng từ, phí, thanh toán](giao-dich/README.md) | Đã có |
 
 ## Đăng nhập lần đầu
 
