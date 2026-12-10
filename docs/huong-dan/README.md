@@ -13,6 +13,11 @@ Ghi chú kỹ thuật cho kỹ sư nằm ở thư mục `docs/` (ví dụ `docs/
 | [Bán hàng và người mua](ban-hang/README.md) | Đã có |
 | [Đối tác, hợp đồng, lô hàng, chứng từ, phí, thanh toán](giao-dich/README.md) | Đã có |
 
+## Đào tạo và câu hỏi thường gặp
+
+- [Đào tạo nhanh](dao-tao-nhanh.md): việc của từng vai trò, trỏ tới trang chi tiết, và bài tập chung đi hết một lô hàng.
+- [Câu hỏi thường gặp](cau-hoi-thuong-gap.md): gom từ mọi phân hệ.
+
 ## Đăng nhập lần đầu
 
 1. Mở địa chỉ phần mềm công ty gửi, nhập email và mật khẩu tạm.
