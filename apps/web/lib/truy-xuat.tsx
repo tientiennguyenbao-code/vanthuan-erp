@@ -108,7 +108,7 @@ export function TruyXuatLo({ loId }: { loId: string }) {
         </div>
         <div className="o">
           <strong>Kho, xưởng đã xử lý hàng</strong>
-          {d.coSo.length === 0 && <p className="phu">Chưa có. Ghi kho, xưởng ở bước sơ chế hoặc nhập kho của lô mua.</p>}
+          {d.coSo.length === 0 && <p className="phu">Chưa có. Kho, xưởng hiện ở đây khi thủ kho ghi phiếu nhận hàng của lô mua.</p>}
           {d.coSo.map((c) => (
             <div key={c.ten} style={{ marginTop: 6 }}>
               {c.ten}
