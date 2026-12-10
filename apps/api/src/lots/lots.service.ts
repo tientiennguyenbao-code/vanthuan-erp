@@ -542,7 +542,8 @@ export class LotsService {
       .innerJoin(purchaseLots, eq(purchaseLots.id, lotAllocations.purchaseLotId))
       .innerJoin(partners, eq(partners.id, purchaseLots.supplierPartnerId))
       .where(eq(lotAllocations.exportLotId, id))
-      .orderBy(asc(lotAllocations.createdAt));
+      // Các dòng của một phiếu xuất kho ghi cùng lúc: xếp thêm theo khối lượng để thứ tự luôn cố định
+      .orderBy(asc(lotAllocations.createdAt), desc(lotAllocations.quantityKg), asc(lotAllocations.id));
     const view = new Map(g.allocations.map((a) => [a.purchaseLotId, a]));
     const active = allocs.filter((x) => !x.a.cancelledAt);
     const [booking] = await this.db.select().from(bookings).where(eq(bookings.exportLotId, id));
