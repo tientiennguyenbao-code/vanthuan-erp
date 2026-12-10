@@ -27,3 +27,12 @@ export async function nextKhoCode(tx: DbExecutor, table: PgTable, col: PgColumn,
     .where(sql`${col} like ${prefix + '%'}`);
   return `${prefix}${String((max ?? 0) + 1).padStart(width, '0')}`;
 }
+
+/**
+ * Ghi phiếu kho trong một giao dịch có sẵn; partnerConfirmed: phiếu do kho đối tác ghi qua cổng và người của Vạn Thuận
+ * đã xác nhận (KS-4), nên không đòi người xác nhận là thủ kho được giao kho đó.
+ */
+export interface KhoWriteOpts {
+  tx?: DbExecutor;
+  partnerConfirmed?: boolean;
+}

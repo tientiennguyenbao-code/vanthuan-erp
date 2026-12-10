@@ -4,16 +4,9 @@ import type { AuthContext } from '../auth/auth.types';
 import { CurrentAuth } from '../auth/decorators';
 import { parseBody } from '../common/validation';
 import { ZONE_KINDS } from './kho.rules';
+import { receiptSchema, toReceiptInput } from './kho.schemas';
 import { WarehouseService } from './warehouse.service';
 
-const optText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .nullish()
-    .transform((v) => (v ? v : null));
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 
 const zoneSchema = z.object({
   ma: z.string().trim().regex(/^[A-Za-z0-9_-]{1,20}$/, 'Mã khu 1–20 ký tự, chỉ chữ, số, gạch'),
@@ -22,19 +15,6 @@ const zoneSchema = z.object({
   sucChuaKg: z.number().positive().max(1e9).nullish(),
 });
 const keeperSchema = z.object({ nguoiDungId: z.uuid() });
-const receiptSchema = z.object({
-  loMuaId: z.uuid(),
-  khoId: z.uuid(),
-  khuId: z.uuid(),
-  ngayNhan: date,
-  bienSoXe: optText(30),
-  soPhieuCan: optText(60),
-  khoiLuongKg: z.number().positive('Khối lượng phải lớn hơn 0').max(1e8),
-  soBao: z.number().int().positive().max(1e6).nullish(),
-  doAmPhanTram: z.number().min(0).max(100).nullish(),
-  hanDung: date.nullish(),
-  ghiChu: optText(1000),
-});
 const reasonSchema = z.object({ lyDo: z.string().trim().min(3, 'Ghi lý do').max(500) });
 const moveSchema = z.object({ khuId: z.uuid(), khoiLuongKg: z.number().positive().max(1e8).nullish() });
 const listSchema = z.object({
@@ -89,23 +69,7 @@ export class WarehouseController {
 
   @Post('nhan-hang')
   receive(@Body() body: unknown, @CurrentAuth() ctx: AuthContext) {
-    const b = parseBody(receiptSchema, body);
-    return this.kho.createReceipt(
-      {
-        purchaseLotId: b.loMuaId,
-        facilityId: b.khoId,
-        zoneId: b.khuId,
-        receivedOn: b.ngayNhan,
-        vehicleNo: b.bienSoXe,
-        weighTicketNo: b.soPhieuCan,
-        quantityKg: b.khoiLuongKg,
-        bags: b.soBao ?? null,
-        moisturePct: b.doAmPhanTram ?? null,
-        expiresOn: b.hanDung ?? null,
-        note: b.ghiChu,
-      },
-      ctx,
-    );
+    return this.kho.createReceipt(toReceiptInput(parseBody(receiptSchema, body)), ctx);
   }
 
   @Post('nhan-hang/:id/huy')

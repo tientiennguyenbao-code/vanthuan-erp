@@ -4,6 +4,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { AuditService } from '../audit/audit.service';
 import type { AuthContext } from '../auth/auth.types';
 import { DB, Db, DbExecutor } from '../db/db';
+import type { KhoWriteOpts } from './kho.shared';
 import {
   commodities,
   facilities,
@@ -389,10 +390,10 @@ export class WarehouseService {
     return rows.map((r) => ({ ...r, chenhLech: receiptVariance(r.collectedKg, r.receivedKg, r.status === 'thu_gom') }));
   }
 
-  async createReceipt(input: ReceiptInput, ctx: AuthContext) {
+  async createReceipt(input: ReceiptInput, ctx: AuthContext, opts: KhoWriteOpts = {}) {
     if (input.receivedOn > new Date().toISOString().slice(0, 10)) throw new BadRequestException('Ngày nhận không được ở tương lai');
-    return this.db.transaction(async (tx) => {
-      await this.assertKeeper(input.facilityId, ctx, tx);
+    const run = async (tx: DbExecutor) => {
+      if (!opts.partnerConfirmed) await this.assertKeeper(input.facilityId, ctx, tx);
       const [lot] = await tx.select().from(purchaseLots).where(eq(purchaseLots.id, input.purchaseLotId)).for('update');
       if (!lot) throw new NotFoundException('Không tìm thấy lô mua');
       if (lot.status === 'da_huy') throw new BadRequestException('Lô mua đã huỷ');
@@ -453,7 +454,8 @@ export class WarehouseService {
         .from(goodsReceipts)
         .where(and(eq(goodsReceipts.purchaseLotId, lot.id), isNull(goodsReceipts.voidedAt)));
       return { id: g.id, code, stockLotId: s.id, stockLotCode: stockCode, chenhLech: receiptVariance(lot.collectedKg, kg, lot.status === 'thu_gom') };
-    });
+    };
+    return opts.tx ? run(opts.tx) : this.db.transaction(run);
   }
 
   async listReceipts(ctx: AuthContext, filter: { purchaseLotId?: string; facilityId?: string }) {

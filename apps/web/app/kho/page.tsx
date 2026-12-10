@@ -84,6 +84,8 @@ export default function TongQuanKho() {
         <Link href="/kho/kho-lanh">Kho lạnh, hạn dùng →</Link>
         {' · '}
         <Link href="/kho/chi-phi">Phí kho, phí sơ chế →</Link>
+        {' · '}
+        <Link href="/kho/doi-tac">Phiếu kho đối tác →</Link>
       </p>
       {loi && <div className="loi" role="alert">{loi}</div>}
       {ton && (

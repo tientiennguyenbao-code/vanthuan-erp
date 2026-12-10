@@ -66,8 +66,9 @@ describe('Bảng phân quyền', () => {
       expect(p.includes('SO_CHE_DINH_MUC')).toBe(r === 'GIAM_DOC' || r === 'PHO_GIAM_DOC');
       expect(p.includes('KIEM_KE_DUYET')).toBe(r === 'KE_TOAN_TRUONG');
       expect(p.includes('KHO_CHI_PHI')).toBe(r === 'KE_TOAN_TRUONG' || r === 'KE_TOAN_VIEN');
+      expect(p.includes('KHO_XAC_NHAN_DOI_TAC')).toBe(r === 'THU_KHO' || r === 'NHAN_VIEN_THU_MUA');
     }
-    expect(permissionsFor(['THU_KHO'])).toEqual(['KHO_XEM', 'KHO_GHI_PHIEU']);
+    expect(permissionsFor(['THU_KHO'])).toEqual(['KHO_XEM', 'KHO_GHI_PHIEU', 'KHO_XAC_NHAN_DOI_TAC']);
     expect(requiresTwoFactor(['THU_KHO'])).toBe(true);
   });
 

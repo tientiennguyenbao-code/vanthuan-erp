@@ -4,9 +4,9 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { ngayGio } from './nhan';
 
-interface TaiKhoan { id: string; email: string; hoTen: string; trangThai: string; daCai2Lop: boolean; lanDangNhapCuoi: string | null; vai: 'nha_cung_cap' | 'nguoi_mua' }
-type Vai = 'nha_cung_cap' | 'nguoi_mua';
-const TEN_VAI: Record<Vai, string> = { nha_cung_cap: 'Nhà cung cấp', nguoi_mua: 'Người mua' };
+interface TaiKhoan { id: string; email: string; hoTen: string; trangThai: string; daCai2Lop: boolean; lanDangNhapCuoi: string | null; vai: Vai }
+type Vai = 'nha_cung_cap' | 'nguoi_mua' | 'kho';
+const TEN_VAI: Record<Vai, string> = { nha_cung_cap: 'Nhà cung cấp', nguoi_mua: 'Người mua', kho: 'Kho đối tác' };
 
 const TRANG_THAI_TK: Record<string, string> = { hoat_dong: 'Đang dùng', bi_khoa: 'Bị khoá', vo_hieu: 'Đã vô hiệu' };
 
@@ -38,6 +38,7 @@ export function TaiKhoanCong({ doiTacId, vaiCoThe }: { doiTacId: string; vaiCoTh
   return (
     <div>
       {vaiCoThe.includes('nha_cung_cap') && <p className="phu">Người của nhà cung cấp đăng nhập để cập nhật và nộp chứng từ phần mình. Họ chỉ thấy lô có hàng của họ, không thấy giá bán và hàng của nhà cung cấp khác. Bắt buộc đăng nhập 2 lớp.</p>}
+      {vaiCoThe.includes('kho') && <p className="phu">Người của kho thuê ghi phiếu nhận hàng, sơ chế, xuất kho qua cổng. Phiếu chỉ vào sổ kho khi thủ kho hoặc nhân viên thu mua của Vạn Thuận xác nhận. Bắt buộc đăng nhập 2 lớp.</p>}
       {vaiCoThe.includes('nguoi_mua') && <p className="phu">Người của người mua dùng cổng tiếng Anh: xem hợp đồng đã ký, lô hàng, mẫu, giá đã chốt, khoản phải trả; tự mở khiếu nại và cho ý kiến bản nháp chứng từ. Lô mua đứt không hiện tên nhà cung cấp.</p>}
       <p className="phu">Tài khoản không dùng 90 ngày thì tự khoá.</p>
       <div className="bang-cuon">

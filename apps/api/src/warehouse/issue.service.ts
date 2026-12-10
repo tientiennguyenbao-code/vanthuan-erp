@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service';
 import type { AuthContext } from '../auth/auth.types';
 import { DB, Db, DbExecutor } from '../db/db';
+import type { KhoWriteOpts } from './kho.shared';
 import { commodities, exportLots, facilities, facilityKeepers, goodsIssueLines, goodsIssues, lotAllocations, partners, purchaseLots, stockLotOrigins, stockLots, stockMoves, users } from '../db/schema';
 import { LotsService } from '../lots/lots.service';
 import { expiryStatus, issueRefusal, toPurchaseLots } from './kho.rules';
@@ -75,11 +76,11 @@ export class IssueService {
     return out;
   }
 
-  async create(input: IssueInput, ctx: AuthContext) {
+  async create(input: IssueInput, ctx: AuthContext, opts: KhoWriteOpts = {}) {
     if (input.issuedOn > new Date().toISOString().slice(0, 10)) throw new BadRequestException('Ngày xuất không được ở tương lai');
     if (new Set(input.lines.map((l) => l.stockLotId)).size !== input.lines.length) throw new BadRequestException('Một lô tồn chỉ ghi một lần trong phiếu');
-    return this.db.transaction(async (tx) => {
-      await this.assertKeeper(input.facilityId, ctx, tx);
+    const run = async (tx: DbExecutor) => {
+      if (!opts.partnerConfirmed) await this.assertKeeper(input.facilityId, ctx, tx);
       const [exp] = await tx.select().from(exportLots).where(eq(exportLots.id, input.exportLotId)).for('update');
       if (!exp) throw new NotFoundException('Không tìm thấy lô xuất');
       const [{ sector }] = await tx.select({ sector: commodities.sector }).from(commodities).where(eq(commodities.id, exp.commodityId));
@@ -118,7 +119,8 @@ export class IssueService {
       await this.lots.allocateFromIssue(exp, rows, { id: g.id, code }, ctx, tx);
       await this.audit.record({ actorUserId: ctx.user.id, action: 'kho.xuat_kho', entityType: 'goods_issue', entityId: g.id, detail: { ma: code, loXuat: exp.code, kg: total } }, tx);
       return { id: g.id, code, quantityKg: total, loMua: rows };
-    });
+    };
+    return opts.tx ? run(opts.tx) : this.db.transaction(run);
   }
 
   async void(id: string, reason: string, ctx: AuthContext) {
