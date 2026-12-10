@@ -91,7 +91,6 @@ describe('Thủy sản khai thác: tàu, chuyến, phiếu thu gom theo chuyến
   });
 
   it('truy xuất: EU kiểm giấy khai thác, không đòi mã cơ sở nuôi; Mỹ kiểm SIMP theo giấy phép tàu', async () => {
-    await nv.post(`/api/lo-mua/${ids.lm}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 3000 }).expect(200);
     const lot = async (country: string, market: string, kg: number) => {
       const buyer = await partner(['nguoi_mua'], country);
       const tt = await signed({ loai: 'mua_ban_truc_tiep', benBanId: ncc, benMuaId: buyer, dieuKhoan: terms(2, { tyLePhiPhanTram: null }) });

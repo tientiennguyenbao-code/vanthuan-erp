@@ -34,9 +34,8 @@ const purchaseCreate = z.object({
   nguoiPhuTrachId: z.uuid().nullish(),
 });
 const purchaseEvent = z.object({
-  loai: z.enum(['thu_gom', 'so_che', 'nhap_kho']),
+  loai: z.literal('thu_gom', { error: 'Lô mua chỉ ghi thu gom; sơ chế và nhập kho làm ở phân hệ Kho' }),
   khoiLuongKg: kg,
-  haoHutKg: z.number().min(0).max(1e9).nullish(),
   coSoId: z.uuid().nullish(),
   ghiChu: optText(1000),
 });
@@ -91,7 +90,7 @@ export class PurchaseLotsController {
   @HttpCode(200)
   async event(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown, @CurrentAuth() ctx: AuthContext) {
     const b = parseBody(purchaseEvent, body);
-    await this.lots.recordPurchaseEvent(id, { kind: b.loai, quantityKg: b.khoiLuongKg, lossKg: b.haoHutKg, facilityId: b.coSoId, note: b.ghiChu }, ctx);
+    await this.lots.recordPurchaseEvent(id, { kind: b.loai, quantityKg: b.khoiLuongKg, facilityId: b.coSoId, note: b.ghiChu }, ctx);
     return { ok: true };
   }
 

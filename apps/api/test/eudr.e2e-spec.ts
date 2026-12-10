@@ -127,7 +127,6 @@ describe('Kiểm tra rừng (duyệt 4 mắt) và gói dữ liệu EUDR theo lô
   it('gói EUDR: đủ thửa, tọa độ, khối lượng, không tên hộ; chốt thì mã băm lên sổ cái', async () => {
     const s = await tm.post(`/api/lo-mua/${ids.lm}/phieu-thu-gom`).send({ farmerId: ids.ho, plotId: ids.p1, harvestDate: '2026-11-12', quantityKg: 3000 }).expect(201);
     expect(s.body.eudrOk).toBe(true);
-    await nv.post(`/api/lo-mua/${ids.lm}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 2950 }).expect(200);
     ids.lx = (await nv.post('/api/lo-xuat').send({ hopDongDoiUngId: ids.tt, thiTruong: 'EU', etd: '2027-01-20' }).expect(201)).body.id;
     const truoc = await nv.get(`/api/lo-xuat/${ids.lx}/goi-eudr`).expect(200);
     expect(truoc.body.vanDe[0]).toMatch(/chưa có lô mua/);

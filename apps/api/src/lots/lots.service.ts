@@ -43,9 +43,8 @@ import { EUDR_SECTORS } from '../sourcing/collection.rules';
 import { returnIssuedStock } from '../warehouse/stock-return';
 
 export interface PurchaseEventInput {
-  kind: 'thu_gom' | 'so_che' | 'nhap_kho';
+  kind: 'thu_gom';
   quantityKg: number;
-  lossKg?: number | null;
   facilityId?: string | null;
   note?: string | null;
 }
@@ -214,6 +213,7 @@ export class LotsService {
         commodityName: commodities.name,
         contractCode: contracts.code,
         allocatedKg: sql<number>`coalesce((select sum(a.quantity_kg) from lot_allocations a where a.purchase_lot_id = ${purchaseLots.id} and a.cancelled_at is null), 0)::float8`,
+        inStock: sql<boolean>`exists (select 1 from goods_receipts g where g.purchase_lot_id = ${purchaseLots.id} and g.voided_at is null)`,
       })
       .from(purchaseLots)
       .innerJoin(partners, eq(partners.id, purchaseLots.supplierPartnerId))
@@ -246,9 +246,11 @@ export class LotsService {
         allocatedKg: r.allocatedKg,
         unallocatedKg: r2(available - r.allocatedKg),
         eudrClass: r.lot.eudrClass,
+        daVaoKho: r.inStock,
       };
     });
-    return filter.conHang ? out.filter((x) => x.status !== 'thu_gom' && x.status !== 'da_huy' && x.unallocatedKg > 0) : out;
+    // Còn hàng để phân bổ thẳng: chưa huỷ, chưa nhận vào kho (hàng trong kho đi bằng phiếu xuất kho), còn khối lượng.
+    return filter.conHang ? out.filter((x) => x.status !== 'da_huy' && !x.daVaoKho && x.unallocatedKg > 0) : out;
   }
 
   async getPurchaseLot(id: string, ctx: AuthContext) {
@@ -273,6 +275,10 @@ export class LotsService {
     const consent = await this.consentState(lot.id, active.map((x) => x.a.exportLotId), this.db);
     const allocated = r2(active.reduce((s, x) => s + x.a.quantityKg, 0));
     const facility = lot.facilityId ? (await this.db.select({ name: facilities.name }).from(facilities).where(eq(facilities.id, lot.facilityId)))[0] : null;
+    const [{ receivedKg }] = await this.db
+      .select({ receivedKg: sql<number>`coalesce(sum(${goodsReceipts.quantityKg}), 0)::float8` })
+      .from(goodsReceipts)
+      .where(and(eq(goodsReceipts.purchaseLotId, id), isNull(goodsReceipts.voidedAt)));
     const manage = this.canManage(lot, ctx);
     return {
       ...lot,
@@ -281,6 +287,8 @@ export class LotsService {
       availableKg: r2(lot.collectedKg - lot.lossKg),
       allocatedKg: allocated,
       unallocatedKg: r2(lot.collectedKg - lot.lossKg - allocated),
+      /** Đã cân vào kho qua phiếu nhận hàng: hàng đi lô xuất bằng phiếu xuất kho, không phân bổ thẳng. */
+      daVaoKhoKg: r2(receivedKg),
       phanBo: allocs.map((x) => ({
         id: x.a.id,
         exportLotId: x.a.exportLotId,
@@ -302,45 +310,25 @@ export class LotsService {
     };
   }
 
-  /** Thu gom (cộng khối lượng), sơ chế (ghi hao hụt), nhập kho (ghi kho). Đi đúng thứ tự. */
+  /**
+   * Thu gom (cộng khối lượng). Sơ chế và nhập kho không ghi trên lô mua nữa: thủ kho lập phiếu nhận hàng
+   * và lệnh sơ chế ở phân hệ Kho, hao hụt nằm trên lệnh sơ chế.
+   */
   async recordPurchaseEvent(id: string, input: PurchaseEventInput, ctx: AuthContext) {
     await this.db.transaction(async (tx) => {
       const lot = await this.lockPurchaseLot(id, tx);
       this.assertCanManage(lot, ctx);
       if (lot.status === 'da_huy') throw new BadRequestException('Lô mua đã huỷ');
-      if (input.kind === 'thu_gom') {
-        if (lot.status !== 'thu_gom') throw new BadRequestException('Lô đã qua bước thu gom');
-        if (!(input.quantityKg > 0)) throw new BadRequestException('Khối lượng thu gom phải lớn hơn 0');
-        // Cà phê ghi tay (không theo hộ, thửa) là hàng không đủ EUDR; lô hàng đủ EUDR chỉ nhận phiếu thu gom.
-        const [{ sector }] = await tx.select({ sector: commodities.sector }).from(commodities).where(eq(commodities.id, lot.commodityId));
-        let eudrClass = lot.eudrClass;
-        if (EUDR_SECTORS.includes(sector)) {
-          if (lot.eudrClass === 'du') throw new BadRequestException('Lô này là hàng đủ điều kiện EUDR, chỉ ghi thu gom bằng phiếu theo hộ và thửa');
-          eudrClass = 'khong_du';
-        }
-        await tx.update(purchaseLots).set({ collectedKg: r2(lot.collectedKg + input.quantityKg), eudrClass, updatedAt: new Date() }).where(eq(purchaseLots.id, id));
-        await this.event({ purchaseLotId: id, kind: 'thu_gom', quantityKg: input.quantityKg, facilityId: input.facilityId ?? null, note: input.note ?? null }, ctx, tx);
-      } else if (input.kind === 'so_che') {
-        if (lot.status !== 'thu_gom') throw new BadRequestException('Lô đã sơ chế rồi');
-        if (lot.collectedKg <= 0) throw new BadRequestException('Chưa thu gom hàng nào');
-        const loss = input.lossKg ?? r2(lot.collectedKg - input.quantityKg);
-        if (loss < 0 || loss >= lot.collectedKg) throw new BadRequestException('Khối lượng sau sơ chế không hợp lệ');
-        if (Math.abs(lot.collectedKg - loss - input.quantityKg) > 0.005) {
-          throw new BadRequestException(`Khối lượng đầu ra cộng hao hụt phải bằng khối lượng thu gom (${lot.collectedKg} kg)`);
-        }
-        await tx.update(purchaseLots).set({ lossKg: r2(loss), status: 'da_so_che', updatedAt: new Date() }).where(eq(purchaseLots.id, id));
-        const pct = r2((loss / lot.collectedKg) * 100);
-        await this.event({ purchaseLotId: id, kind: 'so_che', quantityKg: input.quantityKg, facilityId: input.facilityId ?? null, note: input.note ?? null, detail: { haoHutKg: r2(loss), haoHutPhanTram: pct } }, ctx, tx);
-      } else {
-        if (lot.status !== 'da_so_che') throw new BadRequestException(lot.status === 'thu_gom' ? 'Phải sơ chế trước khi nhập kho' : 'Lô đã nhập kho');
-        if (!input.facilityId) throw new BadRequestException('Chọn kho nhập');
-        const [f] = await tx.select().from(facilities).where(eq(facilities.id, input.facilityId));
-        if (!f || !f.active || f.kind !== 'kho') throw new BadRequestException('Kho không hợp lệ');
-        const available = r2(lot.collectedKg - lot.lossKg);
-        if (Math.abs(input.quantityKg - available) > 0.005) throw new BadRequestException(`Số lượng nhập kho phải khớp khối lượng sau sơ chế (${available} kg)`);
-        await tx.update(purchaseLots).set({ facilityId: f.id, status: 'da_nhap_kho', updatedAt: new Date() }).where(eq(purchaseLots.id, id));
-        await this.event({ purchaseLotId: id, kind: 'nhap_kho', quantityKg: input.quantityKg, facilityId: f.id, note: input.note ?? null }, ctx, tx);
+      if (!(input.quantityKg > 0)) throw new BadRequestException('Khối lượng thu gom phải lớn hơn 0');
+      // Cà phê ghi tay (không theo hộ, thửa) là hàng không đủ EUDR; lô hàng đủ EUDR chỉ nhận phiếu thu gom.
+      const [{ sector }] = await tx.select({ sector: commodities.sector }).from(commodities).where(eq(commodities.id, lot.commodityId));
+      let eudrClass = lot.eudrClass;
+      if (EUDR_SECTORS.includes(sector)) {
+        if (lot.eudrClass === 'du') throw new BadRequestException('Lô này là hàng đủ điều kiện EUDR, chỉ ghi thu gom bằng phiếu theo hộ và thửa');
+        eudrClass = 'khong_du';
       }
+      await tx.update(purchaseLots).set({ collectedKg: r2(lot.collectedKg + input.quantityKg), eudrClass, updatedAt: new Date() }).where(eq(purchaseLots.id, id));
+      await this.event({ purchaseLotId: id, kind: 'thu_gom', quantityKg: input.quantityKg, facilityId: input.facilityId ?? null, note: input.note ?? null }, ctx, tx);
     });
   }
 

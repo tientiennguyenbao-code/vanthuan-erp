@@ -17,7 +17,7 @@ Theo "Thiết kế phân hệ Điều phối lô hàng và chứng từ".
 - Cổng chứng từ trước xếp tàu và đề nghị thu phí theo lô làm ở phần chứng từ.
 
 ## Phân bổ
-- Nhiều–nhiều giữa lô mua và lô xuất; cùng mặt hàng, cùng loại giao dịch; chỉ khi lô xuất đang đóng gói và lô mua đã sơ chế.
+- Nhiều–nhiều giữa lô mua và lô xuất; cùng mặt hàng, cùng loại giao dịch; chỉ khi lô xuất đang đóng gói. Lô mua đã cân vào kho thì đi bằng phiếu xuất kho (xem docs/kho.md); lô mua giao thẳng phân bổ thẳng.
 - Tổng phân bổ không vượt khối lượng còn lại của lô mua (kiểm cả trong cơ sở dữ liệu).
 - Lô môi giới gom nhiều nhà cung cấp: phần mềm đề xuất nhà cung cấp chính là người góp nhiều nhất; bằng nhau thì điều phối viên chọn.
 

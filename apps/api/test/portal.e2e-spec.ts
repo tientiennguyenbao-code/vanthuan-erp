@@ -58,7 +58,6 @@ describe('Cổng nhà cung cấp', () => {
     const id = (await nv.post('/api/lo-mua').send({ hopDongId: contractId }).expect(201)).body.id as string;
     // Lô đi EU: thu gom bằng phiếu theo hộ và thửa để hàng đủ điều kiện EUDR
     await thuGomDuEudr(app, (await nv.get(`/api/lo-mua/${id}`).expect(200)).body.supplierPartnerId, id, kg);
-    await nv.post(`/api/lo-mua/${id}/su-kien`).send({ loai: 'so_che', khoiLuongKg: kg }).expect(200);
     return id;
   }
   const pdf = (text: string) => Buffer.from(`%PDF-1.4\n${text}\n%%EOF`);

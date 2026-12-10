@@ -95,30 +95,26 @@ describe('Lô hàng: lô mua, lô xuất, phân bổ, giám định, booking', (
     await nv.post('/api/lo-mua').send({ hopDongId: ids.banA }).expect(400);
   });
 
-  it('lô mua: thu gom → sơ chế (hao hụt) → nhập kho, đúng thứ tự', async () => {
+  it('lô mua: chỉ ghi thu gom; sơ chế, nhập kho làm ở phân hệ Kho', async () => {
     const l1 = await nv.post('/api/lo-mua').send({ hopDongId: ids.mua1, maVungTrong: 'VN-DL-0123', ngayThuHoach: '2026-11-20' }).expect(201);
     expect(l1.body.code).toMatch(/^LM-\d{4}-\d{4}$/);
     ids.lm1 = l1.body.id;
-    await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai: 'nhap_kho', khoiLuongKg: 1, coSoId: kho }).expect(400);
     await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 12000 }).expect(200);
     await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 8500 }).expect(200);
-    const bad = await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 20000, haoHutKg: 400 }).expect(400);
-    expect(bad.body.message).toMatch(/bằng khối lượng thu gom/);
-    await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 20000, haoHutKg: 500 }).expect(200);
-    await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 10 }).expect(400);
-    await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai: 'nhap_kho', khoiLuongKg: 19000, coSoId: kho }).expect(400);
-    await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai: 'nhap_kho', khoiLuongKg: 20000, coSoId: kho }).expect(200);
+    for (const loai of ['so_che', 'nhap_kho']) {
+      const old = await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai, khoiLuongKg: 20000, coSoId: kho }).expect(400);
+      expect(JSON.stringify(old.body)).toMatch(/phân hệ Kho/);
+    }
+    await nv.post(`/api/lo-mua/${ids.lm1}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 0 }).expect(400);
     const g = await nv.get(`/api/lo-mua/${ids.lm1}`).expect(200);
-    expect(g.body).toMatchObject({ status: 'da_nhap_kho', collectedKg: 20500, lossKg: 500, availableKg: 20000, unallocatedKg: 20000, facilityName: 'Kho Tân Uyên' });
-    expect(g.body.suKien.map((e: { kind: string }) => e.kind)).toEqual(['tao', 'thu_gom', 'thu_gom', 'so_che', 'nhap_kho']);
-    expect(g.body.suKien[3].detail).toMatchObject({ haoHutKg: 500, haoHutPhanTram: 2.44 });
+    expect(g.body).toMatchObject({ status: 'thu_gom', collectedKg: 20500, lossKg: 0, availableKg: 20500, unallocatedKg: 20500 });
+    expect(g.body.suKien.map((e: { kind: string }) => e.kind)).toEqual(['tao', 'thu_gom', 'thu_gom']);
     await nv2.get(`/api/lo-mua/${ids.lm1}`).expect(403);
 
     ids.lm2 = (await nv.post('/api/lo-mua').send({ hopDongId: ids.mua2 }).expect(201)).body.id;
     await nv.post(`/api/lo-mua/${ids.lm2}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 10000 }).expect(200);
     ids.lm3 = (await nv.post('/api/lo-mua').send({ hopDongId: ids.mua2 }).expect(201)).body.id;
     await nv.post(`/api/lo-mua/${ids.lm3}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: 500 }).expect(200);
-    await nv.post(`/api/lo-mua/${ids.lm2}/su-kien`).send({ loai: 'so_che', khoiLuongKg: 9800 }).expect(200);
   });
 
   it('lô xuất: một hợp đồng đối ứng chỉ một lô xuất', async () => {
@@ -131,16 +127,14 @@ describe('Lô hàng: lô mua, lô xuất, phân bổ, giám định, booking', (
     ids.lxB = (await nv.post('/api/lo-xuat').send({ hopDongDoiUngId: ids.banB, thiTruong: 'CN' }).expect(201)).body.id;
   });
 
-  it('phân bổ: chỉ lô đã sơ chế, không vượt khối lượng còn lại', async () => {
-    const r = await nv.post(`/api/lo-xuat/${ids.lxA}/phan-bo`).send({ loMuaId: ids.lm3, khoiLuongKg: 100 }).expect(400);
-    expect(r.body.message).toMatch(/chưa sơ chế/);
+  it('phân bổ thẳng lô mua chưa vào kho, không vượt khối lượng còn lại', async () => {
     await nv.post(`/api/lo-xuat/${ids.lxA}/phan-bo`).send({ loMuaId: ids.lm1, khoiLuongKg: 17000 }).expect(201);
     await nv.post(`/api/lo-xuat/${ids.lxA}/phan-bo`).send({ loMuaId: ids.lm2, khoiLuongKg: 8000 }).expect(201);
-    await nv.post(`/api/lo-xuat/${ids.lxB}/phan-bo`).send({ loMuaId: ids.lm1, khoiLuongKg: 3000 }).expect(201);
+    await nv.post(`/api/lo-xuat/${ids.lxB}/phan-bo`).send({ loMuaId: ids.lm1, khoiLuongKg: 3500 }).expect(201);
     const over = await nv.post(`/api/lo-xuat/${ids.lxB}/phan-bo`).send({ loMuaId: ids.lm1, khoiLuongKg: 1 }).expect(400);
     expect(over.body.message).toMatch(/chỉ còn 0 kg/);
     const conHang = await nv.get('/api/lo-mua?conHang=1').expect(200);
-    expect(conHang.body.loMua.map((l: { id: string }) => l.id)).toEqual([ids.lm2]);
+    expect(conHang.body.loMua.map((l: { id: string }) => l.id)).toEqual([ids.lm3, ids.lm2]);
     // Chốt chặn trong cơ sở dữ liệu
     const [{ id: user }] = (await pool.query(`select created_by as id from purchase_lots where id = $1`, [ids.lm1])).rows;
     await expect(
@@ -214,7 +208,7 @@ describe('Lô hàng: lô mua, lô xuất, phân bổ, giám định, booking', (
   it('huỷ lô xuất trả hàng về lô mua; nhật ký lô không sửa được', async () => {
     await nv.post(`/api/lo-xuat/${ids.lxB}/huy`).send({ lyDo: 'Người mua hoãn' }).expect(200);
     const lm = await nv.get(`/api/lo-mua/${ids.lm1}`).expect(200);
-    expect(lm.body.unallocatedKg).toBe(3000);
+    expect(lm.body.unallocatedKg).toBe(3500);
     await nv.post('/api/lo-xuat').send({ hopDongDoiUngId: ids.banB, thiTruong: 'CN' }).expect(400);
     await expect(pool.query(`update lot_events set note = 'x' where export_lot_id = $1`, [ids.lxA])).rejects.toThrow(/chỉ được ghi thêm/);
     await expect(pool.query(`delete from lot_events where export_lot_id = $1`, [ids.lxA])).rejects.toThrow(/chỉ được ghi thêm/);

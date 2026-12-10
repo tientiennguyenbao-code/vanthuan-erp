@@ -61,7 +61,6 @@ describe('Thanh toán, tài trợ, khiếu nại và quyết toán lô', () => {
   async function purchaseLot(contractId: string, kg: number) {
     const id = (await nv.post('/api/lo-mua').send({ hopDongId: contractId }).expect(201)).body.id as string;
     await nv.post(`/api/lo-mua/${id}/su-kien`).send({ loai: 'thu_gom', khoiLuongKg: kg }).expect(200);
-    await nv.post(`/api/lo-mua/${id}/su-kien`).send({ loai: 'so_che', khoiLuongKg: kg }).expect(200);
     return id;
   }
 

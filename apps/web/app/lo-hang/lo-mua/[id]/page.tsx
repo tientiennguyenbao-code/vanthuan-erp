@@ -26,6 +26,7 @@ interface LoMua {
   certifications: string | null;
   eudrClass: string | null;
   facilityName: string | null;
+  daVaoKhoKg: number;
   collectedKg: number;
   lossKg: number;
   availableKg: number;
@@ -45,7 +46,7 @@ export default function ChiTietLoMua() {
   const [kho, setKho] = useState<{ id: string; name: string; kind: string; active: boolean }[]>([]);
   const [loi, setLoi] = useState('');
   const [thongBao, setThongBao] = useState('');
-  const [f, setF] = useState({ khoiLuongKg: '', haoHutKg: '', coSoId: '', ghiChu: '' });
+  const [f, setF] = useState({ khoiLuongKg: '', coSoId: '', ghiChu: '' });
   const [vanBan, setVanBan] = useState('');
   const [lyDo, setLyDo] = useState('');
 
@@ -64,7 +65,7 @@ export default function ChiTietLoMua() {
     setThongBao('');
     try {
       await fn();
-      setF({ khoiLuongKg: '', haoHutKg: '', coSoId: '', ghiChu: '' });
+      setF({ khoiLuongKg: '', coSoId: '', ghiChu: '' });
       setVanBan('');
       setLyDo('');
       await tai();
@@ -78,13 +79,11 @@ export default function ChiTietLoMua() {
   if (!lo) return <KhungTrang toi={toi}>{loi ? <div className="loi">{loi}</div> : <p className="phu">Đang tải…</p>}</KhungTrang>;
 
   const so = (v: string) => Number(v.replace(/\s/g, '').replace(',', '.'));
-  const buoc = lo.status === 'thu_gom' ? 'thu_gom' : lo.status === 'da_so_che' ? 'nhap_kho' : null;
-  function guiSuKien(e: FormEvent, loai: 'thu_gom' | 'so_che' | 'nhap_kho') {
+  function ghiThuGom(e: FormEvent) {
     e.preventDefault();
-    const body: Record<string, unknown> = { loai, khoiLuongKg: so(f.khoiLuongKg), ghiChu: f.ghiChu || null };
-    if (loai === 'so_che') body.haoHutKg = f.haoHutKg ? so(f.haoHutKg) : null;
+    const body: Record<string, unknown> = { loai: 'thu_gom', khoiLuongKg: so(f.khoiLuongKg), ghiChu: f.ghiChu || null };
     if (f.coSoId) body.coSoId = f.coSoId;
-    lam(() => api(`/lo-mua/${id}/su-kien`, { body }), loai === 'thu_gom' ? 'Đã ghi thu gom.' : loai === 'so_che' ? 'Đã ghi sơ chế và hao hụt.' : 'Đã ghi nhập kho.');
+    lam(() => api(`/lo-mua/${id}/su-kien`, { body }), 'Đã ghi thu gom.');
   }
 
   return (
@@ -107,9 +106,9 @@ export default function ChiTietLoMua() {
         <div className="o">
           <strong>Khối lượng</strong>
           <div>Thu gom: {kg(lo.collectedKg)}</div>
-          <div>Hao hụt sơ chế: {lo.status === 'thu_gom' ? '—' : kg(lo.lossKg)}</div>
-          <div>Còn lại: <strong>{lo.status === 'thu_gom' ? '—' : kg(lo.availableKg)}</strong>{lo.facilityName && <span className="phu"> tại {lo.facilityName}</span>}</div>
-          <div className="phu">Đã phân bổ {kg(lo.allocatedKg)} · chưa phân bổ {lo.status === 'thu_gom' ? '—' : kg(lo.unallocatedKg)}</div>
+          {lo.lossKg > 0 && <div>Hao hụt (ghi kiểu cũ): {kg(lo.lossKg)}</div>}
+          <div>Đã nhận vào kho: {lo.daVaoKhoKg > 0 ? <Link href="/kho">{kg(lo.daVaoKhoKg)}</Link> : '—'}</div>
+          <div className="phu">Đã phân bổ {kg(lo.allocatedKg)}{lo.daVaoKhoKg > 0 ? ' · hàng trong kho đi lô xuất bằng phiếu xuất kho' : ` · chưa phân bổ ${kg(lo.unallocatedKg)}`}</div>
         </div>
         <div className="o">
           <strong>Chia cho nhiều người mua</strong>
@@ -125,54 +124,34 @@ export default function ChiTietLoMua() {
 
       {lo.status !== 'da_huy' && <PhieuThuGomLo duong={`/lo-mua/${id}/phieu-thu-gom`} duongHuy={(p) => `/phieu-thu-gom/${p}/huy`} onDoi={() => tai().catch(() => undefined)} />}
 
-      {lo.quyen.capNhat && buoc && (
+      {lo.quyen.capNhat && (
         <>
-          <h2>Ghi sự kiện</h2>
-          {lo.status === 'thu_gom' && (
-            <div className="luoi">
-              {lo.eudrClass !== 'du' && (
-              <form className="o" onSubmit={(e) => guiSuKien(e, 'thu_gom')}>
+          <h2>Ghi thu gom</h2>
+          <div className="luoi">
+            {lo.eudrClass !== 'du' && (
+              <form className="o" onSubmit={ghiThuGom}>
                 <strong>Ghi tay (không theo hộ, thửa)</strong>
                 <p className="phu">Với cà phê, hàng ghi tay là hàng không đủ EUDR và cả lô không đi EU được. Nên ghi bằng phiếu thu gom ở trên.</p>
                 <label htmlFor="tg-kl">Khối lượng (kg)</label>
                 <input id="tg-kl" inputMode="decimal" required value={f.khoiLuongKg} onChange={(e) => setF({ ...f, khoiLuongKg: e.target.value })} />
+                <label htmlFor="tg-cs">Nơi nhận hàng (nếu có)</label>
+                <select id="tg-cs" value={f.coSoId} onChange={(e) => setF({ ...f, coSoId: e.target.value })}>
+                  <option value="">Không ghi</option>
+                  {kho.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+                </select>
                 <label htmlFor="tg-gc">Ghi chú</label>
                 <input id="tg-gc" value={f.ghiChu} onChange={(e) => setF({ ...f, ghiChu: e.target.value })} placeholder="VD: Phiếu nhập số 15" />
                 <button style={{ marginTop: 12 }}>Ghi thu gom</button>
               </form>
-              )}
-              {lo.collectedKg > 0 && (
-                <form className="o" onSubmit={(e) => guiSuKien(e, 'so_che')}>
-                  <strong>Sơ chế xong</strong>
-                  <label htmlFor="sc-kl">Khối lượng sau sơ chế (kg)</label>
-                  <input id="sc-kl" inputMode="decimal" required value={f.khoiLuongKg} onChange={(e) => setF({ ...f, khoiLuongKg: e.target.value, haoHutKg: e.target.value ? String(Math.round((lo.collectedKg - so(e.target.value)) * 100) / 100) : '' })} />
-                  <label htmlFor="sc-hh">Hao hụt (kg)</label>
-                  <input id="sc-hh" inputMode="decimal" value={f.haoHutKg} onChange={(e) => setF({ ...f, haoHutKg: e.target.value })} />
-                  <label htmlFor="sc-cs">Xưởng sơ chế</label>
-                  <select id="sc-cs" value={f.coSoId} onChange={(e) => setF({ ...f, coSoId: e.target.value })}>
-                    <option value="">Không ghi</option>
-                    {kho.filter((k) => k.kind === 'xuong_so_che').map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-                  </select>
-                  <button style={{ marginTop: 12 }}>Ghi sơ chế</button>
-                </form>
-              )}
+            )}
+            <div className="o">
+              <strong>Sơ chế và nhập kho</strong>
+              <p className="phu">
+                Không ghi trên lô mua nữa. Thủ kho cân hàng vào kho bằng <Link href="/kho/nhan-hang">phiếu nhận hàng</Link>, rồi sơ chế bằng{' '}
+                <Link href="/kho/so-che">lệnh sơ chế</Link> (hao hụt ghi trên lệnh). Hàng đã vào kho đi lô xuất bằng <Link href="/kho/xuat-kho">phiếu xuất kho</Link>.
+              </p>
             </div>
-          )}
-          {lo.status === 'da_so_che' && (
-            <form className="o" onSubmit={(e) => guiSuKien(e, 'nhap_kho')} style={{ maxWidth: 520 }}>
-              <strong>Nhập kho</strong>
-              <label htmlFor="nk-kho">Kho</label>
-              <select id="nk-kho" required value={f.coSoId} onChange={(e) => setF({ ...f, coSoId: e.target.value })}>
-                <option value="">Chọn kho</option>
-                {kho.filter((k) => k.kind === 'kho').map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-              </select>
-              <label htmlFor="nk-kl">Số lượng nhập (kg), phải khớp {kg(lo.availableKg)}</label>
-              <input id="nk-kl" inputMode="decimal" required value={f.khoiLuongKg} onChange={(e) => setF({ ...f, khoiLuongKg: e.target.value })} />
-              <label htmlFor="nk-gc">Số biên nhận kho</label>
-              <input id="nk-gc" value={f.ghiChu} onChange={(e) => setF({ ...f, ghiChu: e.target.value })} />
-              <button style={{ marginTop: 12 }}>Ghi nhập kho</button>
-            </form>
-          )}
+          </div>
         </>
       )}
 
