@@ -17,6 +17,8 @@ export const ROLES = [
   'NHA_CUNG_CAP',
   'NGUOI_MUA',
   'DOI_TAC_KHAC',
+  // Người của kho thuê, kho nhà cung cấp ghi phiếu kho qua cổng (KS-4)
+  'KHO_DOI_TAC',
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -33,6 +35,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   NHA_CUNG_CAP: 'Nhà cung cấp',
   NGUOI_MUA: 'Người mua',
   DOI_TAC_KHAC: 'Ngân hàng / đối tác khác',
+  KHO_DOI_TAC: 'Kho đối tác',
 };
 
 export const STAFF_ROLES: readonly Role[] = [
@@ -46,7 +49,7 @@ export const STAFF_ROLES: readonly Role[] = [
   'KE_TOAN_VIEN',
   'QUAN_TRI_HE_THONG',
 ];
-export const PARTNER_ROLES: readonly Role[] = ['NHA_CUNG_CAP', 'NGUOI_MUA', 'DOI_TAC_KHAC'];
+export const PARTNER_ROLES: readonly Role[] = ['NHA_CUNG_CAP', 'NGUOI_MUA', 'DOI_TAC_KHAC', 'KHO_DOI_TAC'];
 
 export const PERMISSIONS = [
   // Hợp đồng
@@ -135,6 +138,8 @@ export const PERMISSIONS = [
   'KIEM_KE_DUYET',
   /** Ghi phí lưu kho, phí sơ chế theo hoá đơn; phần mềm chia cho các lô mua (KS-7) */
   'KHO_CHI_PHI',
+  /** Xác nhận phiếu do kho thuê, kho nhà cung cấp ghi qua cổng (KS-4): thủ kho được giao kho đó, nhân viên thu mua */
+  'KHO_XAC_NHAN_DOI_TAC',
   // Danh mục
   'DANH_MUC_QUAN_LY',
   // Quản trị
@@ -230,9 +235,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'KHO_XEM',
   ],
   // Thu mua: lập hồ sơ nông hộ, vùng trồng, thửa của mọi nhà cung cấp; xem đối tác để biết nhà cung cấp nào đã thẩm định.
-  NHAN_VIEN_THU_MUA: ['DOI_TAC_XEM', 'NGUON_CUNG_XEM', 'NGUON_CUNG_QUAN_LY', 'NGUON_CUNG_XEM_CCCD', 'KHO_XEM'],
+  NHAN_VIEN_THU_MUA: ['DOI_TAC_XEM', 'NGUON_CUNG_XEM', 'NGUON_CUNG_QUAN_LY', 'NGUON_CUNG_XEM_CCCD', 'KHO_XEM', 'KHO_XAC_NHAN_DOI_TAC'],
   // Thủ kho: ghi phiếu ở kho được giao (phân hệ kho kiểm việc giao kho), xem tồn kho và lô mua để nhận hàng.
-  THU_KHO: ['KHO_XEM', 'KHO_GHI_PHIEU'],
+  THU_KHO: ['KHO_XEM', 'KHO_GHI_PHIEU', 'KHO_XAC_NHAN_DOI_TAC'],
   KE_TOAN_VIEN: [
     'HOP_DONG_XEM_TAT_CA',
     'LO_HANG_XEM_TAT_CA',
@@ -253,6 +258,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   NHA_CUNG_CAP: [],
   NGUOI_MUA: [],
   DOI_TAC_KHAC: [],
+  KHO_DOI_TAC: [],
 };
 
 export function permissionsFor(roles: readonly Role[]): Permission[] {
@@ -282,7 +288,7 @@ export function validateRoleSet(roles: readonly Role[]): string | null {
   return null;
 }
 
-/** Nhân viên và nhà cung cấp bắt buộc đăng nhập 2 lớp vì thao tác chứng từ. */
+/** Nhân viên, nhà cung cấp và kho đối tác bắt buộc đăng nhập 2 lớp vì thao tác chứng từ, sổ kho. */
 export function requiresTwoFactor(roles: readonly Role[]): boolean {
-  return roles.some((r) => STAFF_ROLES.includes(r) || r === 'NHA_CUNG_CAP');
+  return roles.some((r) => STAFF_ROLES.includes(r) || r === 'NHA_CUNG_CAP' || r === 'KHO_DOI_TAC');
 }

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { AuthContext } from '../auth/auth.types';
 import { CurrentAuth } from '../auth/decorators';
 import { parseBody } from '../common/validation';
+import { orderSchema, toOrderInput } from './kho.schemas';
 import { ProcessingService } from './processing.service';
 
 const optText = (max: number) =>
@@ -17,27 +18,6 @@ const normSchema = z.object({
   nganh: z.string().min(1),
   congDoan: z.string().min(1),
   phanTram: z.number().min(0, 'Định mức từ 0%').max(100, 'Định mức tối đa 100%'),
-});
-const orderSchema = z.object({
-  khoId: z.uuid(),
-  congDoan: z.string().min(1, 'Chọn công đoạn'),
-  ngay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD'),
-  dauVao: z.array(z.object({ loTonId: z.uuid(), khoiLuongKg: z.number().positive('Khối lượng lấy vào phải lớn hơn 0').max(1e8) })).min(1, 'Chọn ít nhất một lô tồn đầu vào').max(50),
-  dauRa: z
-    .array(
-      z.object({
-        loai: z.enum(['thanh_pham', 'phu_pham']),
-        hang: optText(40),
-        khoiLuongKg: z.number().positive('Khối lượng đầu ra phải lớn hơn 0').max(1e8),
-        soBao: z.number().int().positive().max(1e6).nullish(),
-        khuId: z.uuid(),
-        hanDung: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD').nullish(),
-      }),
-    )
-    .min(1, 'Ghi ít nhất một dòng đầu ra')
-    .max(30),
-  lyDoVuot: optText(1000),
-  ghiChu: optText(1000),
 });
 const decideSchema = z.object({ dongY: z.boolean(), ghiChu: optText(500) });
 const listSchema = z.object({ khoId: z.uuid().optional(), trangThai: z.enum(['xong', 'cho_duyet', 'tu_choi']).optional() });
@@ -67,19 +47,7 @@ export class ProcessingController {
 
   @Post('so-che')
   create(@Body() body: unknown, @CurrentAuth() ctx: AuthContext) {
-    const b = parseBody(orderSchema, body);
-    return this.soChe.createOrder(
-      {
-        facilityId: b.khoId,
-        step: b.congDoan,
-        processedOn: b.ngay,
-        inputs: b.dauVao.map((i) => ({ stockLotId: i.loTonId, quantityKg: i.khoiLuongKg })),
-        outputs: b.dauRa.map((o) => ({ kind: o.loai, grade: o.hang, quantityKg: o.khoiLuongKg, bags: o.soBao ?? null, zoneId: o.khuId, expiresOn: o.hanDung ?? null })),
-        overReason: b.lyDoVuot,
-        note: b.ghiChu,
-      },
-      ctx,
-    );
+    return this.soChe.createOrder(toOrderInput(parseBody(orderSchema, body)), ctx);
   }
 
   @Post('so-che/:id/duyet')

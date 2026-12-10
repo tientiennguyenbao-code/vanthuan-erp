@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service';
 import type { AuthContext } from '../auth/auth.types';
 import { DB, Db, DbExecutor } from '../db/db';
+import type { KhoWriteOpts } from './kho.shared';
 import {
   commodities,
   facilities,
@@ -77,14 +78,16 @@ export class ProcessingService {
 
   // ---------- Lệnh sơ chế ----------
 
-  async createOrder(input: OrderInput, ctx: AuthContext) {
+  async createOrder(input: OrderInput, ctx: AuthContext, opts: KhoWriteOpts = {}) {
     if (input.processedOn > new Date().toISOString().slice(0, 10)) throw new BadRequestException('Ngày sơ chế không được ở tương lai');
     if (input.outputs.some((o) => o.expiresOn && o.expiresOn <= input.processedOn)) throw new BadRequestException('Hạn dùng đầu ra phải sau ngày sơ chế');
     if (new Set(input.inputs.map((i) => i.stockLotId)).size !== input.inputs.length) throw new BadRequestException('Một lô tồn chỉ ghi một lần trong lệnh');
-    return this.db.transaction(async (tx) => {
-      if (!ctx.permissions.includes('KHO_GHI_PHIEU')) throw new ForbiddenException('Chỉ thủ kho ghi lệnh sơ chế');
-      const [k] = await tx.select().from(facilityKeepers).where(and(eq(facilityKeepers.facilityId, input.facilityId), eq(facilityKeepers.userId, ctx.user.id)));
-      if (!k) throw new ForbiddenException('Bạn chưa được giao kho này');
+    const run = async (tx: DbExecutor) => {
+      if (!opts.partnerConfirmed) {
+        if (!ctx.permissions.includes('KHO_GHI_PHIEU')) throw new ForbiddenException('Chỉ thủ kho ghi lệnh sơ chế');
+        const [k] = await tx.select().from(facilityKeepers).where(and(eq(facilityKeepers.facilityId, input.facilityId), eq(facilityKeepers.userId, ctx.user.id)));
+        if (!k) throw new ForbiddenException('Bạn chưa được giao kho này');
+      }
       // Khoá các lô đầu vào theo thứ tự mã để hai lệnh cùng lúc không lấy trùng hàng
       const ids = input.inputs.map((i) => i.stockLotId).sort();
       const lots = ids.length ? await tx.select().from(stockLots).where(inArray(stockLots.id, ids)).orderBy(asc(stockLots.id)).for('update') : [];
@@ -193,7 +196,8 @@ export class ProcessingService {
         tx,
       );
       return { id: o.id, code, status: hold ? 'cho_duyet' : 'xong', ...bal, normPct, outputCodes: outCodes };
-    });
+    };
+    return opts.tx ? run(opts.tx) : this.db.transaction(run);
   }
 
   /** Giám đốc, Phó Giám đốc duyệt hao hụt vượt định mức. Từ chối thì trả hàng về các lô đầu vào và huỷ đầu ra. */

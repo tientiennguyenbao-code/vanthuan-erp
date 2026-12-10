@@ -61,6 +61,10 @@ Theo "Thiết kế phân hệ Kho và Sơ chế" (KS-1..9). Bước K1: kho, khu
 - Huỷ phiếu phí phải ghi lý do; không huỷ được khi phí đã vào một bản quyết toán. Ghi phiếu mới cho lô đã lập quyết toán thì phần mềm báo để kế toán biết.
 - Không ghi lại phí kho, phí sơ chế ở lịch thu chi của lô để khỏi tính hai lần.
 
-## Chưa làm (K4b)
-- Kho thuê và kho nhà cung cấp ghi qua cổng đối tác, Vạn Thuận xác nhận (KS-4).
+## Cổng kho đối tác (K4b, KS-4)
+- Đối tác mang vai "kho" được mời tài khoản cổng vai Kho đối tác (KHO_DOI_TAC, bắt buộc 2 lớp). Nhà cung cấp có kho riêng (hình thức "của nhà cung cấp") dùng luôn tài khoản cổng nhà cung cấp.
+- Trang /cong/kho: chỉ thấy kho mà đối tác của mình sở hữu (thuê, của nhà cung cấp). Ghi phiếu nhận hàng, lệnh sơ chế, phiếu xuất kho đúng khuôn của thủ kho. Kho của nhà cung cấp chỉ nhận lô mua của chính nhà cung cấp đó. Lô xuất chỉ hiện mã, mặt hàng, thị trường.
+- Khi gửi, phần mềm chạy thử phiếu theo đúng quy tắc kho (khu EUDR, kho lạnh, sức chứa, cân bằng khối lượng, hạn dùng, hợp đồng lô xuất) rồi bỏ, nên lỗi hiện ngay. Phiếu đúng thành PDT-YYYY-NNNN, chờ xác nhận; chưa vào tồn.
+- Trang /kho/doi-tac: thủ kho được giao kho đó hoặc nhân viên thu mua (KHO_XAC_NHAN_DOI_TAC) xác nhận thì phần mềm lập phiếu thật (PNH, LSC, PXK) như thủ kho ghi, người xác nhận đứng tên; hoặc trả lại kèm lý do. Đối tác rút lại được phiếu chưa xác nhận.
+- Bước "sơ chế" và "nhập kho" cũ trên lô mua vẫn còn; bỏ ở một PR riêng.
 - Bước "sơ chế" và "nhập kho" cũ trên lô mua chỉ còn dùng cho hàng không qua kho có thủ kho (kho thuê, kho nhà cung cấp) cho tới khi có cổng kho đối tác (K4, KS-4).

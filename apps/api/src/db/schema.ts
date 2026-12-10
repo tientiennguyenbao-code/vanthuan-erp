@@ -2125,3 +2125,39 @@ export const warehouseCostShares = pgTable(
   (t) => [primaryKey({ columns: [t.costId, t.purchaseLotId] }), index('warehouse_cost_shares_purchase_idx').on(t.purchaseLotId)],
 );
 export type WarehouseCost = typeof warehouseCosts.$inferSelect;
+
+/**
+ * Phiếu kho đối tác (KS-4): người của kho thuê hoặc kho nhà cung cấp ghi phiếu nhận hàng, lệnh sơ chế, phiếu xuất kho
+ * qua cổng. Số liệu chỉ vào tồn kho khi thủ kho được giao kho đó hoặc nhân viên thu mua của Vạn Thuận xác nhận;
+ * lúc đó phần mềm lập phiếu thật (resultId) theo đúng quy tắc như thủ kho ghi. Không xoá.
+ */
+export const partnerStockEntries = pgTable(
+  'partner_stock_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull(),
+    facilityId: uuid('facility_id')
+      .notNull()
+      .references(() => facilities.id),
+    partnerId: uuid('partner_id')
+      .notNull()
+      .references(() => partners.id),
+    /** nhan_hang | so_che | xuat_kho */
+    kind: text('kind').notNull(),
+    /** Nội dung phiếu, đúng khuôn của thủ kho (kho.schemas.ts) */
+    payload: jsonb('payload').notNull(),
+    /** cho_xac_nhan | da_xac_nhan | tra_lai | rut_lai */
+    status: text('status').notNull().default('cho_xac_nhan'),
+    submittedBy: uuid('submitted_by')
+      .notNull()
+      .references(() => users.id),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }).notNull().defaultNow(),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decisionNote: text('decision_note'),
+    resultId: uuid('result_id'),
+    resultCode: text('result_code'),
+  },
+  (t) => [uniqueIndex('partner_stock_entries_code_uq').on(t.code), index('partner_stock_entries_facility_idx').on(t.facilityId, t.status)],
+);
+export type PartnerStockEntry = typeof partnerStockEntries.$inferSelect;
